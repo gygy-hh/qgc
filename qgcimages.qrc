@@ -196,35 +196,5 @@
         <file alias="Yield.svg">src/ui/toolbar/Images/Yield.svg</file>
         <file alias="ZoomMinus.svg">src/FlightMap/Images/ZoomMinus.svg</file>
         <file alias="ZoomPlus.svg">src/FlightMap/Images/ZoomPlus.svg</file>
-        <file alias="VideoPlay/PlayScreen/Custom.png">src/VideoPlay/PlayScreen/Custom.png</file>
-        <file alias="VideoPlay/PlayScreen/Custom2.png">src/VideoPlay/PlayScreen/Custom2.png</file>
-        <file alias="VideoPlay/PlayScreen/Eight.png">src/VideoPlay/PlayScreen/Eight.png</file>
-        <file alias="VideoPlay/PlayScreen/Eight2.png">src/VideoPlay/PlayScreen/Eight2.png</file>
-        <file alias="VideoPlay/PlayScreen/Four.png">src/VideoPlay/PlayScreen/Four.png</file>
-        <file alias="VideoPlay/PlayScreen/Four2.png">src/VideoPlay/PlayScreen/Four2.png</file>
-        <file alias="VideoPlay/PlayScreen/Two.png">src/VideoPlay/PlayScreen/Two.png</file>
-        <file alias="VideoPlay/PlayScreen/Two2.png">src/VideoPlay/PlayScreen/Two2.png</file>
-        <file alias="VideoPlay/PlayScreen/FullScrren.png">src/VideoPlay/PlayScreen/FullScrren.png</file>
-        <file alias="VideoPlay/PlayScreen/FullScrren2.png">src/VideoPlay/PlayScreen/FullScrren2.png</file>
-        <file alias="VideoPlay/PlayScreen/Nine.png">src/VideoPlay/PlayScreen/Nine.png</file>
-        <file alias="VideoPlay/PlayScreen/Nine2.png">src/VideoPlay/PlayScreen/Nine2.png</file>
-        <file alias="VideoPlay/PlayScreen/Popup.png">src/VideoPlay/PlayScreen/Popup.png</file>
-        <file alias="VideoPlay/PlayScreen/Single.png">src/VideoPlay/PlayScreen/Single.png</file>
-        <file alias="VideoPlay/PlayScreen/Single2.png">src/VideoPlay/PlayScreen/Single2.png</file>
-        <file alias="VideoPlay/PlayScreen/Six.png">src/VideoPlay/PlayScreen/Six.png</file>
-        <file alias="VideoPlay/PlayScreen/Six2.png">src/VideoPlay/PlayScreen/Six2.png</file>
-        <file alias="VideoPlay/PlayScreen/Sixteen.png">src/VideoPlay/PlayScreen/Sixteen.png</file>
-        <file alias="VideoPlay/PlayScreen/Sixteen2.png">src/VideoPlay/PlayScreen/Sixteen2.png</file>
-        <file alias="VideoPlay/PlayScreen/SixtyFour.png">src/VideoPlay/PlayScreen/SixtyFour.png</file>
-        <file alias="VideoPlay/PlayScreen/SixtyFour2.png">src/VideoPlay/PlayScreen/SixtyFour2.png</file>
-        <file alias="VideoPlay/PlayScreen/ThirtySix.png">src/VideoPlay/PlayScreen/ThirtySix.png</file>
-        <file alias="VideoPlay/PlayScreen/ThirtySix2.png">src/VideoPlay/PlayScreen/ThirtySix2.png</file>
-        <file alias="VideoPlay/PlayScreen/TwentyFive.png">src/VideoPlay/PlayScreen/TwentyFive.png</file>
-        <file alias="VideoPlay/PlayScreen/TwentyFive2.png">src/VideoPlay/PlayScreen/TwentyFive2.png</file>
-        <file alias="VideoPlay/images/Up.svg">src/VideoPlay/images/Up.svg</file>
-        <file alias="VideoPlay/images/Down.svg">src/VideoPlay/images/Down.svg</file>
-        <file alias="VideoPlay/images/Left.svg">src/VideoPlay/images/Left.svg</file>
-        <file alias="VideoPlay/images/Right.svg">src/VideoPlay/images/Right.svg</file>
-
     </qresource>
 </RCC>

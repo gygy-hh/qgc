@@ -284,13 +284,6 @@
         <file alias="VibrationPage.qml">src/AnalyzeView/VibrationPage.qml</file>
         <file alias="VirtualJoystick.qml">src/FlightDisplay/VirtualJoystick.qml</file>
         <file alias="VTOLLandingPatternEditor.qml">src/PlanView/VTOLLandingPatternEditor.qml</file>
-        <file alias="QGroundControl/FlightDisplay/FFmpegVideoList.qml">src/VideoPlay/FFmpegVideoList.qml</file>
-        <file alias="QGroundControl/FlightDisplay/VideoJoystick.qml">src/VideoPlay/VideoJoystick.qml</file>
-        <file alias="QGroundControl/FlightDisplay/SplitELement.qml">src/VideoPlay/SplitELement.qml</file>
-        <file alias="QGroundControl/FlightDisplay/SplitView.qml">src/VideoPlay/SplitView.qml</file>
-        <file alias="QGroundControl/FlightDisplay/VideoListAddress.qml">src/VideoPlay/VideoListAddress.qml</file>
-        <file alias="QGroundControl/Controls/PicButton.qml">src/VideoPlay/PicButton.qml</file>
-        <file alias="QGroundControl/Controls/CusDialog.qml">src/VideoPlay/CusDialog.qml</file>
     </qresource>
     <qresource prefix="/FirstRunPromptDialogs">
         <file alias="UnitsFirstRunPrompt.qml">src/FirstRunPromptDialogs/UnitsFirstRunPrompt.qml</file>
