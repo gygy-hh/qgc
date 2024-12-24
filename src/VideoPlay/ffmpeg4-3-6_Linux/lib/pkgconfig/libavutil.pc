@@ -1,0 +1,14 @@
+prefix=./FFmpeg
+exec_prefix=${prefix}
+libdir=./FFmpeg/lib
+includedir=./FFmpeg/include
+
+Name: libavutil
+Description: FFmpeg utility library
+Version: 56.51.100
+Requires: 
+Requires.private: 
+Conflicts:
+Libs: -L${libdir}  -lavutil 
+Libs.private: -pthread -lm -lXv -lX11 -lXext
+Cflags: -I${includedir}

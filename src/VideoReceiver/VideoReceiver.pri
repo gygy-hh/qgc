@@ -39,7 +39,9 @@ LinuxBuild {
     }
 } else:WindowsBuild {
     #- gstreamer installed by default under c:/gstreamer
-    GST_ROOT = c:/gstreamer/1.0/msvc_x86_64
+    #GST_ROOT = c:/gstreamer/1.0/msvc_x86_64
+
+    GST_ROOT = d:/gstreamer/1.0/msvc_x86_64
 
     exists($$GST_ROOT) {
         CONFIG      += VideoEnabled

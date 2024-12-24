@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="31px" height="30px" viewBox="0 0 31 30" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>形状结合备份 2</title>
+    <defs>
+        <linearGradient x1="-6.98148623%" y1="71.0680121%" x2="100%" y2="80.4052805%" id="linearGradient-1">
+            <stop stop-color="#02F8F8" stop-opacity="0" offset="0%"></stop>
+            <stop stop-color="#01EFEF" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="移动端" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="PC端" transform="translate(-1277.000000, -847.000000)" fill="url(#linearGradient-1)" fill-rule="nonzero">
+            <path d="M1277.81514,846.918973 L1292.81514,861.918933 L1277.81514,876.918973 L1277.81514,867.578973 L1283.47599,861.918888 L1277.81514,856.257973 L1277.81514,846.918973 Z M1292.81514,846.918973 L1307.81514,861.918933 L1292.81514,876.918973 L1292.81514,867.578973 L1298.47599,861.918888 L1292.81514,856.257973 L1292.81514,846.918973 Z" id="形状结合备份-2" transform="translate(1292.815135, 861.918933) scale(-1, 1) translate(-1292.815135, -861.918933) "></path>
+        </g>
+    </g>
+</svg>

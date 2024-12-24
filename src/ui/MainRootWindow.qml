@@ -78,6 +78,9 @@ ApplicationWindow {
     QtObject {
         id: globals
 
+        // 开启/关闭轮播
+        property bool video_carousel: false
+
         readonly property var       activeVehicle:                  QGroundControl.multiVehicleManager.activeVehicle
         readonly property real      defaultTextHeight:              ScreenTools.defaultFontPixelHeight
         readonly property real      defaultTextWidth:               ScreenTools.defaultFontPixelWidth
@@ -162,6 +165,11 @@ ApplicationWindow {
 
     function showSettingsTool() {
         showTool(qsTr("Application Settings"), "AppSettings.qml", "/res/QGCLogoWhite")
+    }
+
+    function showVideoTool() {
+        videoDrawer.showVideo()
+        //showTool(qsTr("Video view"), "qrc:/qml/QGroundControl/FlightDisplay/FFmpegVideoList.qml", "/res/QGCLogoWhite")
     }
 
     //-------------------------------------------------------------------------
@@ -406,6 +414,22 @@ ApplicationWindow {
                             if (!mainWindow.preventViewSwitch()) {
                                 toolSelectDialog.hideDialog()
                                 mainWindow.showSettingsTool()
+                            }
+                        }
+                    }
+
+                    SubMenuButton {
+                        id:                 videoButton
+                        height:             _toolButtonHeight
+                        Layout.fillWidth:   true
+                        text:               qsTr("Video view")
+                        imageResource:      "/InstrumentValueIcons/video-camera.svg"
+                        imageColor:         "white"
+                        visible:            !QGroundControl.corePlugin.options.combineSettingsAndSetup
+                        onClicked: {
+                            if (!mainWindow.preventViewSwitch()) {
+                                toolSelectDialog.hideDialog()
+                                mainWindow.showVideoTool()
                             }
                         }
                     }
@@ -731,6 +755,85 @@ ApplicationWindow {
         onClosed: {
             loader.sourceComponent = null
             indicatorPopup.currentIndicator = null
+        }
+    }
+
+    Drawer {
+        id:             videoDrawer
+        width:          mainWindow.width
+        height:         mainWindow.height
+        edge:           Qt.LeftEdge
+        dragMargin:     0
+        closePolicy:    Drawer.NoAutoClose
+        interactive:    false
+        visible:        false
+
+        function showVideo() {
+            if(!videoDrawerLoader.sourceComponent)
+                videoDrawerLoader.source = "qrc:/qml/QGroundControl/FlightDisplay/FFmpegVideoList.qml"
+
+            videoDrawer.visible = true
+        }
+        function hideVideo() {
+            videoDrawer.close()
+        }
+
+        Rectangle {
+            id:             videoDrawerToolbar
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            anchors.top:    parent.top
+            height:         ScreenTools.toolbarHeight
+            color:          qgcPal.toolbarBackground
+
+            RowLayout {
+                anchors.leftMargin: ScreenTools.defaultFontPixelWidth
+                anchors.left:       parent.left
+                anchors.top:        parent.top
+                anchors.bottom:     parent.bottom
+                spacing:            ScreenTools.defaultFontPixelWidth
+
+                QGCColoredImage {
+                    width:                  ScreenTools.defaultFontPixelHeight * 2
+                    height:                 ScreenTools.defaultFontPixelHeight * 2
+                    fillMode:               Image.PreserveAspectFit
+                    mipmap:                 true
+                    color:                  qgcPal.text
+                    source:                 flightView.visible ? "/qmlimages/PaperPlane.svg" : "/qmlimages/Plan.svg"
+                }
+
+                QGCLabel {
+                    id:     back_TextLabel
+                    text:   qsTr("返回")
+                }
+            }
+
+            QGCMouseArea {
+                anchors.top:        parent.top
+                anchors.bottom:     parent.bottom
+                x:                  parent.mapFromItem(backIcon, backIcon.x, backIcon.y).x
+                width:              (back_TextLabel.x + back_TextLabel.width) - backIcon.x
+                onClicked: {
+                    //videoDrawer.visible      = false
+                    //videoDrawer.toolSource   = ""
+
+                    videoDrawer.hideVideo()
+                }
+            }
+        }
+
+        Loader {
+            id:             videoDrawerLoader
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            anchors.top:    videoDrawerToolbar.bottom
+            anchors.bottom: parent.bottom
+
+            Connections {
+                target:                 videoDrawerLoader.item
+                ignoreUnknownSignals:   true
+                onPopout:               videoDrawer.visible = false
+            }
         }
     }
 }

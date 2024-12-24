@@ -36,3 +36,10 @@ VehicleWarnings                 1.0 VehicleWarnings.qml
 ObstacleDistanceOverlay         1.0 ObstacleDistanceOverlay.qml
 ObstacleDistanceOverlayMap      1.0 ObstacleDistanceOverlayMap.qml
 ObstacleDistanceOverlayVideo    1.0 ObstacleDistanceOverlayVideo.qml
+VideoJoystick                   1.0 VideoJoystick.qml
+FFmpegVideoList                 1.0 FFmpegVideoList.qml
+VideoListAddress                1.0 VideoListAddress.qml
+SplitView                       1.0 SplitView.qml
+SplitELement                    1.0 SplitELement.qml
+
+

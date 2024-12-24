@@ -88,7 +88,7 @@ linux {
         QMAKE_CXXFLAGS -= -Zc:strictStrings
         QMAKE_CXXFLAGS_RELEASE -= -Zc:strictStrings
         QMAKE_CXXFLAGS_RELEASE_WITH_DEBUGINFO -= -Zc:strictStrings
-        QMAKE_CXXFLAGS_WARN_ON += /WX /W3 \
+        QMAKE_CXXFLAGS_WARN_ON += /WX- /W3 \
             /wd4005 \   # silence warnings about macro redefinition, these come from the shapefile code with is external
             /wd4290 \   # ignore exception specifications
             /wd4267 \   # silence conversion from 'size_t' to 'int', possible loss of data, these come from gps drivers shared with px4
@@ -157,7 +157,7 @@ StableBuild {
 }
 
 # Set the QGC version from git
-APP_VERSION_STR = vUnknown
+APP_VERSION_STR = 4.2.3
 VERSION         = 0.0.0   # Marker to indicate out-of-tree build
 MAC_VERSION     = 0.0.0
 MAC_BUILD       = 0
