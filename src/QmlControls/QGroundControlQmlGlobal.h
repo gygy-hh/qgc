@@ -36,6 +36,7 @@ class MicrohardManager;
 #ifdef QT_DEBUG
 #include "MockLink.h"
 #endif
+#include "QGCMapUrlEngine.h"
 
 class QGCToolbox;
 class LinkManager;
@@ -107,6 +108,12 @@ public:
     Q_PROPERTY(int      mavlinkSystemID         READ mavlinkSystemID            WRITE setMavlinkSystemID            NOTIFY mavlinkSystemIDChanged)
     Q_PROPERTY(bool     hasAPMSupport           READ hasAPMSupport              CONSTANT)
     Q_PROPERTY(bool     hasMAVLinkInspector     READ hasMAVLinkInspector        CONSTANT)
+
+    //-------------------------------------------------------------------------
+    // Elevation Provider
+    Q_PROPERTY(QString  elevationProviderName           READ elevationProviderName              CONSTANT)
+    Q_PROPERTY(QString  elevationProviderNotice         READ elevationProviderNotice            CONSTANT)
+
 
 
 #if defined(QGC_ENABLE_PAIRING)
@@ -206,6 +213,9 @@ public:
 #else
     bool    hasMAVLinkInspector     () { return true; }
 #endif
+
+    QString elevationProviderName   () { return UrlFactory::kCopernicusElevationProviderKey; }
+    QString elevationProviderNotice () { return UrlFactory::kCopernicusElevationProviderNotice; }
 
     bool    singleFirmwareSupport   ();
     bool    singleVehicleSupport    ();
