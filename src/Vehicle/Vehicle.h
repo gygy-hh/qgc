@@ -159,6 +159,10 @@ public:
     };
     Q_ENUM(CheckList)
 
+    // ********************* 自定义接口 *********************
+    Q_PROPERTY(Fact* flightTime         READ flightTime         CONSTANT)
+    Fact* flightTime                        () { return &_flightTimeFact; }
+
     Q_PROPERTY(int                  id                          READ id                                                             CONSTANT)
     Q_PROPERTY(AutoPilotPlugin*     autopilot                   MEMBER _autopilotPlugin                                             CONSTANT)
     Q_PROPERTY(QGeoCoordinate       coordinate                  READ coordinate                                                     NOTIFY coordinateChanged)

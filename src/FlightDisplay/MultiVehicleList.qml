@@ -30,6 +30,7 @@ Item {
     property real _valueHeight: ScreenTools.defaultFontPixelHeight * 1.3
 
     property color _bgColor: Qt.rgba(0, 0, 0, 0.8)//"#cc262626"
+    property color _labelBorderColor:  "#80000000"  // 半透明黑色描边
 
     QGCPalette { id: qgcPal }
 
@@ -43,7 +44,7 @@ Item {
         //   color:          qgcPal.missionItemEditor
         //  opacity:        _rectOpacity
         radius:         _margin
-        //visible:        false
+        visible:        false
 
         DeadMouseArea {
             anchors.fill: parent
@@ -112,7 +113,7 @@ Item {
         anchors.topMargin:  _margin
         anchors.top:        mvCommands.visible ? mvCommands.bottom : parent.top
         anchors.bottom:     parent.bottom
-        spacing:            _margin / 2
+        spacing:            _margin * 0.8
         orientation:        ListView.Vertical
         model:              QGroundControl.multiVehicleManager.vehicles
         cacheBuffer:        _cacheBuffer < 0 ? 0 : _cacheBuffer
@@ -142,6 +143,22 @@ Item {
                 }
             }
 
+            // 渐变背景
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#1a5fb4" }  // 更深的起始蓝
+                GradientStop { position: 1.0; color: "#00d2ff" }  // 降低饱和度
+             /*
+                // 绿色
+                GradientStop { position: 0.0; color: "#0d8050" }
+                GradientStop { position: 1.0; color: "#26a269" }
+
+                // 橙色
+                GradientStop { position: 0.0; color: "#f46b45" }
+                GradientStop { position: 1.0; color: "#eea849" }
+                */
+            }
+
             Column {
                 id:                 _column
                 width:              parent.width - _margin * 4
@@ -155,62 +172,86 @@ Item {
                     spacing: _margin * 2
 
                     QGCLabel {
-                        id: _vehicleIdLabel
-                        width: 60
-                        text:  "ID:" + _vehicle.id
-                        font.pointSize: ScreenTools.defaultFontPointSize * 1.5
-                        font.bold: true
-                        color: _valueColor
+                        id:                 _vehicleIdLabel
+                        width:              ScreenTools.defaultFontPixelWidth * 8
+                        text:               "ID:" + _vehicle.id
+                        font.pointSize:     ScreenTools.defaultFontPointSize * 1.5
+                        font.bold:          true
+                        color:              _valueColor
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     // 设备位置（经纬度） + 设备电池电量
-                    Column {
-                        width:      parent.width - _vehicleIdLabel.width - parent.spacing
-                        spacing:    _margin * 0.33
+                    Row {
+                        height:             ScreenTools.defaultFontPixelHeight * 2
+                        width:              parent.width - _vehicleIdLabel.width - parent.spacing
+                        spacing:            _margin
                         anchors.verticalCenter: parent.verticalCenter
 
                         Item {
-                            height: _positionLabel.height
-                            width: parent.width
+                            id:                 _positionItem
+                            height:             parent.height
+                            width:              Math.max(_coordinateLabel.width, _positionLabel2.width) //parent.width
 
                             QGCLabel {
-                                id: _positionLabel
-                                text: "位置 " + "(" + _vehicle.coordinate.latitude.toFixed(6)
-                                      + ", "  + _vehicle.coordinate.longitude.toFixed(6) + ")" //"(90.1231234, 123.1231234)"
-                                color: "white"
-                                anchors.left: parent.left
+                                id:             _coordinateLabel
+                                text:           "全局 " + "(" + _vehicle.coordinate.latitude.toFixed(6)
+                                                + ", "  + _vehicle.coordinate.longitude.toFixed(6)
+                                                + ", "  + _vehicle.altitudeAMSL.rawValue.toFixed(1) + ")" //"(90.1231234, 123.1231234)"
+                                color:          "white"
+                                anchors.left:   parent.left
+                                style:          Text.Outline
+                                styleColor:     _labelBorderColor
                             }
 
                             QGCLabel {
-                                text: "电量 " + _battery_percent+ "%"
-                                color:  "white"
-                                anchors.right: parent.right
+                                id:             _positionLabel2
+                                text:           "局部 " + "(" + _vehicle.localPosition.x.value.toFixed(4)
+                                                + ", "  + _vehicle.localPosition.y.value.toFixed(4)
+                                                + ", "  + _vehicle.localPosition.z.value.toFixed(4) + ")"
+                                color:          "white"
+                                style:          Text.Outline
+                                styleColor:     _labelBorderColor
+                                anchors.bottom: parent.bottom
                             }
                         }
 
-                        // 电量进度条
-                        ProgressBar {
-                            value: _battery_percent / 100
-                            width: parent.width
-                            height: 10
+                        // 电量相关
+                        Item {
+                            height:             parent.height
+                            width:              parent.width - _positionItem.width - parent.spacing
 
-                            background: Rectangle {
-                                implicitWidth: 100
-                                implicitHeight: 10
-                                color: "#e0e0e0"
-                                radius: 5
+                            QGCLabel {
+                                text:           "电量 " + _battery_percent+ "%"
+                                color:          "white"
+                                anchors.right:  parent.right
+                                style:          Text.Outline
+                                styleColor:     _labelBorderColor
                             }
 
-                            contentItem: Item {
-                                implicitWidth: 100
-                                implicitHeight: 10
+                            ProgressBar {
+                                value:          _battery_percent / 100
+                                width:          parent.width
+                                height:         ScreenTools.defaultFontPixelHeight * 0.8
+                                anchors.bottom: parent.bottom
 
-                                Rectangle {
-                                    width: parent.width * parent.parent.value
-                                    height: parent.height
+                                background: Rectangle {
+                                    implicitWidth: 100
+                                    implicitHeight: 10
+                                    color: "#e0e0e0"
                                     radius: 5
-                                    color: _battery_percent > 70 ? "#2ecc71" : _battery_percent > 30 ? "#f39c12" : "#e74c3c"
+                                }
+
+                                contentItem: Item {
+                                    implicitWidth: 100
+                                    implicitHeight: 10
+
+                                    Rectangle {
+                                        width: parent.width * parent.parent.value
+                                        height: parent.height
+                                        radius: 5
+                                        color: _battery_percent > 70 ? "#2ecc71" : _battery_percent > 30 ? "#f39c12" : "#e74c3c"
+                                    }
                                 }
                             }
                         }
@@ -227,14 +268,43 @@ Item {
                         id: infoGrid
                         //anchors.fill: parent
                         spacing: _margin * 1.5
-                        width: parent.width
+                        width: parent.width * 0.7
 
-                        property int itemWidth:  ScreenTools.defaultFontPixelWidth * 8   // 每个方块的基础宽度
-
+                        property int itemWidth:  ScreenTools.defaultFontPixelWidth * 10   // 每个方块的基础宽度
+/*
                         // 动态创建参数项
                         InfoItem {
                             label: "离家距离"
                             value: _vehicle.distanceToHome.rawValue.toFixed(1) + " m"
+                            width: infoGrid.itemWidth
+                        }
+                        */
+
+                        InfoItem {
+                            label: "飞行模式"
+                            value: _vehicle ? _vehicle.flightMode : "--.--"
+                            width: infoGrid.itemWidth
+                        }
+
+                        InfoItem {
+                            label: "航时"
+                            value: _vehicle ? toHHMMSS(_vehicle.flightTime.value) : "--.--"
+                            width: infoGrid.itemWidth
+
+                            function toHHMMSS(totalSeconds) {
+                                const hours = Math.floor(totalSeconds / 3600);
+                                const minutes = Math.floor((totalSeconds - (hours * 3600)) / 60);
+                                const seconds = totalSeconds - (hours * 3600) - (minutes * 60);
+
+                                return [hours, minutes, Math.round(seconds)] // 将秒数四舍五入
+                                .map(val => val < 10 ? "0" + val : val)  // 数字小于10时，前面加0
+                                .join(':'); // 用冒号连接成字符串
+                            }
+                        }
+
+                        InfoItem {
+                            label: "总航程"
+                            value: _vehicle ? (_vehicle.flightDistance.rawValue.toFixed(1) + " m") : "--.--"
                             width: infoGrid.itemWidth
                         }
 
@@ -251,14 +321,14 @@ Item {
                         }
 
                         InfoItem {
-                            label: "爬升速度"
+                            label: "升降速度"
                             value: _vehicle.climbRate.rawValue.toFixed(1) + " m/s"
                             width: infoGrid.itemWidth
                         }
 
                         InfoItem {
-                            label: "高度"
-                            value: _vehicle.altitudeRelative.rawValue.toFixed(1) + " m"
+                            label: "油门"
+                            value: _vehicle.throttlePct.rawValue.toFixed(1) + " %"
                             width: infoGrid.itemWidth
                         }
 
@@ -278,6 +348,28 @@ Item {
                             label: "滚转角度"
                             value: _vehicle.roll.rawValue.toFixed(1) + "°"
                             width: infoGrid.itemWidth
+                        }
+                    }
+
+                    Rectangle {
+                        height: parent.height
+                        width: parent.width - infoGrid.width
+                        anchors.right: parent.right
+                        color: "transparent"
+
+                        /*
+                        QGCCompassWidget {
+                            size:       _widgetHeight
+                            usedByMultipleVehicleList: true
+                            vehicle:    _vehicle
+                            anchors.centerIn: parent
+                        }
+                        */
+
+                        QGCAttitudeWidget {
+                            size:       parent.width
+                            vehicle:    _vehicle
+                            anchors.centerIn: parent
                         }
                     }
                 }
@@ -301,16 +393,20 @@ Item {
         width: ScreenTools.defaultFontPixelWidth * 8
 
         QGCLabel {
-            text: label
+            text:           label
             font.pointSize: ScreenTools.defaultFontPointSize * 0.9
-            color: _nameColor
+            color:          _nameColor
+            //style:          Text.Outline
+            //styleColor:     _labelBorderColor
         }
 
         QGCLabel {
-            text: value
+            text:           value
             font.pointSize: ScreenTools.defaultFontPointSize
-            font.bold: true
-            color: _valueColor
+            font.bold:      true
+            color:          _valueColor
+            style:          Text.Outline
+            styleColor:     _labelBorderColor
         }
     }
 } // Item

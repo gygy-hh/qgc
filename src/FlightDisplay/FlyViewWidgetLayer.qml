@@ -96,17 +96,44 @@ Item {
         }
     }
 
+
+    // 解锁/上锁所有设备
+    QGCButton {
+        id:         armButtom
+        text:       QGroundControl.multiVehicleManager.vehicles.count > 0 ? (QGroundControl.multiVehicleManager.vehicles.get(0).armed ? "上锁所有设备" : "解锁所有设备") : ""
+        anchors.right: _multiList.left
+        anchors.top: _multiList.top
+        anchors.rightMargin: _margins
+        onClicked:  {
+            armDialog.open()
+        }
+
+        MessageDialog {
+            id:                 armDialog
+            title:              armButtom.text
+            text:               "确定" + armButtom.text + "吗?"
+            standardButtons:    StandardButton.Yes | StandardButton.No
+            onYes: {
+                let rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                for (var i = 0; i < rgVehicle.count; i++) {
+                    rgVehicle.get(i).armed = !rgVehicle.get(i).armed
+                }
+            }
+        }
+    }
+
     MultiVehicleList {
+        id:                 _multiList
         anchors.margins:    _toolsMargin
         anchors.top:        multiVehiclePanelSelector.visible ? multiVehiclePanelSelector.bottom : parent.top
         anchors.right:      parent.right
-        width:              multiVehiclePanelSelector.showSingleVehiclePanel ? _rightPanelWidth : ScreenTools.defaultFontPixelWidth * 40
+        width:              multiVehiclePanelSelector.showSingleVehiclePanel ? _rightPanelWidth : ScreenTools.defaultFontPixelWidth * 50
         // width:               _rightPanelWidth
         height:             parent.height - y - _toolsMargin
         visible:            globals.activeVehicle && !multiVehiclePanelSelector.showSingleVehiclePanel
 
         Component.onCompleted: {
-            for(var i=0; i<7; i++)
+            for(var i=0; i<2; i++)
                 QGroundControl.startPX4MockLink(false)
         }
     }

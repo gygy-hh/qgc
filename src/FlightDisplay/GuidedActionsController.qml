@@ -250,9 +250,13 @@ Item {
             console.log("showStartMission", showStartMission)
         }
         _outputState()
+
+        // 屏蔽自动弹出开始任务滑动框
+        /*
         if (showStartMission) {
             confirmAction(actionStartMission)
         }
+        */
     }
     onShowContinueMissionChanged: {
         if (_corePlugin.guidedActionsControllerLogging()) {
