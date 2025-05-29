@@ -34,14 +34,16 @@ add_library(Vehicle
 	ComponentInformationCache.h
 	ComponentInformationManager.cc
 	ComponentInformationManager.h
+	ComponentInformationTranslation.cc
+	ComponentInformationTranslation.h
 	EventHandler.cc
 	EventHandler.h
 	FTPManager.cc
 	FTPManager.h
 	GPSRTKFactGroup.cc
 	GPSRTKFactGroup.h
-	HealthAndArmingChecks.cc
-	HealthAndArmingChecks.h
+	HealthAndArmingCheckReport.cc
+	HealthAndArmingCheckReport.h
 	ImageProtocolManager.cc
 	ImageProtocolManager.h
 	InitialConnectStateMachine.cc
@@ -54,6 +56,8 @@ add_library(Vehicle
 	MultiVehicleManager.h
 	StateMachine.cc
 	StateMachine.h
+	StandardModes.cc
+	StandardModes.h
 	SysStatusSensorInfo.cc
 	SysStatusSensorInfo.h
 	TerrainFactGroup.cc
@@ -69,6 +73,8 @@ add_library(Vehicle
 	VehicleClockFactGroup.h
 	VehicleDistanceSensorFactGroup.cc
 	VehicleDistanceSensorFactGroup.h
+	VehicleEFIFactGroup.cc
+	VehicleEFIFactGroup.h
 	VehicleEscStatusFactGroup.cc
 	VehicleEscStatusFactGroup.h
 	VehicleEstimatorStatusFactGroup.cc
@@ -81,6 +87,8 @@ add_library(Vehicle
 	VehicleGPSFactGroup.h
 	VehicleGPS2FactGroup.cc
 	VehicleGPS2FactGroup.h
+	VehicleGeneratorFactGroup.cc
+	VehicleGeneratorFactGroup.h
 	Vehicle.h
 	VehicleLinkManager.cc
 	VehicleLinkManager.h
@@ -94,8 +102,10 @@ add_library(Vehicle
 	VehicleVibrationFactGroup.h
 	VehicleWindFactGroup.cc
 	VehicleWindFactGroup.h
-        VehicleHygrometerFactGroup.cc
-        VehicleHygrometerFactGroup.h
+	VehicleHygrometerFactGroup.cc
+	VehicleHygrometerFactGroup.h
+	RemoteIDManager.h
+	RemoteIDManager.cc
 
 	${EXTRA_SRC}
 )
@@ -103,10 +113,12 @@ add_library(Vehicle
 target_link_libraries(Vehicle
 	PRIVATE
 		Actuators
+		Gimbal
 		ui
 		compression
 		libevents_generated
 		libevents_parser
+		libevents_health_and_arming_checks
 	PUBLIC
 		qgc
 )

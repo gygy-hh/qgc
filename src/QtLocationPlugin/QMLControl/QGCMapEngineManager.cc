@@ -86,7 +86,7 @@ QGCMapEngineManager::updateForCurrentView(double lon0, double lat0, double lon1,
         _imageSet += set;
     }
     if (_fetchElevation) {
-       QGCTileSet set = QGCMapEngine::getTileCount(1, lon0, lat0, lon1, lat1, kElevationMapType);
+        QGCTileSet set = QGCMapEngine::getTileCount(1, lon0, lat0, lon1, lat1, kElevationMapType);
         _elevationSet += set;
     }
 
@@ -161,7 +161,7 @@ QGCMapEngineManager::startDownload(const QString& name, const QString& mapType)
     } else {
         qWarning() <<  "QGCMapEngineManager::startDownload() No Tiles to save";
     }
-   if (mapType != kElevationMapType && _fetchElevation) {
+    if (mapType != kElevationMapType && _fetchElevation) {
         QGCCachedTileSet* set = new QGCCachedTileSet(name + " Elevation");
         set->setMapTypeStr(kElevationMapType);
         set->setTopleftLat(_topleftLat);
@@ -454,7 +454,7 @@ QGCMapEngineManager::importSets(QString path) {
     if(dir.isEmpty()) {
 #if defined(__mobile__)
         //-- TODO: This has to be something fixed
-        dir = QDir(QDir::homePath()).filePath(QString("export_%1.db").arg(QDateTime::currentDateTime().toTime_t()));
+        dir = QDir(QDir::homePath()).filePath(QString("export_%1.db").arg(QDateTime::currentDateTime().toSecsSinceEpoch()));
 #else
         dir = QString(); //-- TODO: QGCQFileDialog::getOpenFileName(
         //    nullptr,
@@ -484,7 +484,7 @@ QGCMapEngineManager::exportSets(QString path) {
     QString dir = path;
     if(dir.isEmpty()) {
 #if defined(__mobile__)
-        dir = QDir(QDir::homePath()).filePath(QString("export_%1.db").arg(QDateTime::currentDateTime().toTime_t()));
+        dir = QDir(QDir::homePath()).filePath(QString("export_%1.db").arg(QDateTime::currentDateTime().toSecsSinceEpoch()));
 #else
         dir = QString(); //-- TODO: QGCQFileDialog::getSaveFileName(
         //    MainWindow::instance(),

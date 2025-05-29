@@ -6,7 +6,7 @@
 #include <iomanip>
 #include <sstream>
 
-#include "nlohmann_json/include/nlohmann/json.hpp"
+#include "nlohmann_json/single_include/nlohmann/json.hpp"
 
 using json = nlohmann::json;
 using namespace std;
@@ -130,13 +130,13 @@ string ParsedEvent::getFormattedArgument(int argument_idx, int num_decimal_digit
     Argument arg = argumentValue(argument_idx);
     uint64_t value = 0;
 
-    switch (_event_definition.arguments[argument_idx].type) {
+    switch (_event_definition.arguments[static_cast<size_t>(argument_idx)].type) {
         case BaseType::uint8_t:
             value = arg.value.val_uint8_t;
             argument_stream << (int)arg.value.val_uint8_t;
             break;
         case BaseType::int8_t:
-            value = arg.value.val_int8_t;
+            value = static_cast<uint64_t>(arg.value.val_int8_t);
             argument_stream << (int)arg.value.val_int8_t;
             break;
         case BaseType::uint16_t:
@@ -144,7 +144,7 @@ string ParsedEvent::getFormattedArgument(int argument_idx, int num_decimal_digit
             argument_stream << arg.value.val_uint16_t;
             break;
         case BaseType::int16_t:
-            value = arg.value.val_int16_t;
+            value = static_cast<uint64_t>(arg.value.val_int16_t);
             argument_stream << arg.value.val_int16_t;
             break;
         case BaseType::uint32_t:
@@ -152,7 +152,7 @@ string ParsedEvent::getFormattedArgument(int argument_idx, int num_decimal_digit
             argument_stream << arg.value.val_uint32_t;
             break;
         case BaseType::int32_t:
-            value = arg.value.val_int32_t;
+            value = static_cast<uint64_t>(arg.value.val_int32_t);
             argument_stream << arg.value.val_int32_t;
             break;
         case BaseType::uint64_t:
@@ -160,7 +160,7 @@ string ParsedEvent::getFormattedArgument(int argument_idx, int num_decimal_digit
             argument_stream << arg.value.val_uint64_t;
             break;
         case BaseType::int64_t:
-            value = arg.value.val_int64_t;
+            value = static_cast<uint64_t>(arg.value.val_int64_t);
             argument_stream << arg.value.val_int64_t;
             break;
         case BaseType::float_t:
@@ -179,7 +179,7 @@ string ParsedEvent::getFormattedArgument(int argument_idx, int num_decimal_digit
         if (unit == "m_v")
             normal_unit = "m";
 
-        switch (_event_definition.arguments[argument_idx].type) {
+        switch (_event_definition.arguments[static_cast<size_t>(argument_idx)].type) {
             case BaseType::float_t:
                 if (_config.formatters.float_value_with_unit) {
                     string value_with_unit =
@@ -203,9 +203,9 @@ string ParsedEvent::getFormattedArgument(int argument_idx, int num_decimal_digit
         }
     }
 
-    if (_event_definition.arguments[argument_idx].isEnum()) {
+    if (_event_definition.arguments[static_cast<size_t>(argument_idx)].isEnum()) {
         argument_stream.str("");
-        EnumDefinition* enum_def = _event_definition.arguments[argument_idx].enum_def;
+        EnumDefinition* enum_def = _event_definition.arguments[static_cast<size_t>(argument_idx)].enum_def;
         if (enum_def->is_bitfield) {
             int bits = baseTypeSize(enum_def->type) * 8;
             bool had_bit = false;
@@ -213,7 +213,7 @@ string ParsedEvent::getFormattedArgument(int argument_idx, int num_decimal_digit
                 uint64_t bit = ((uint64_t)1 << i);
                 if ((value & bit)) {
                     if (had_bit) {
-                        argument_stream << "|";  // delimiter
+                        argument_stream << enum_def->entry_separator;  // delimiter
                     }
                     auto entry_iter = enum_def->entries.find(bit);
                     if (entry_iter == enum_def->entries.end()) {
@@ -261,9 +261,28 @@ string ParsedEvent::processMessage(const string& message) const
      * - returned string will be trimmed (removed whitespace)
      */
 
+    assert(_config.formatters.param);
+    assert(_config.formatters.url);
+    assert(_config.formatters.escape);
+
     string ret = message;
 
-    for (int i = 0; i < (int)ret.size(); ++i) {
+    size_t escape_start = 0;
+    auto escape_previous = [&escape_start, this](const string& str, size_t up_to_n,
+                                                 size_t& length_difference) -> string {
+        assert(escape_start <= up_to_n);
+        if (escape_start == up_to_n) {
+            length_difference = 0;
+            return str.substr(0, escape_start);
+        }
+
+        const string escaped =
+            str.substr(0, escape_start) + _config.formatters.escape(str.substr(escape_start, up_to_n - escape_start));
+        length_difference = escaped.size() - up_to_n;
+        return escaped;
+    };
+
+    for (size_t i = 0; i < ret.size(); ++i) {
         if (ret[i] == '\\') {
             ret.erase(i, 1);
 
@@ -305,13 +324,13 @@ string ParsedEvent::processMessage(const string& message) const
 
             size_t num_skip = 0;
             if (tag == "param") {
-                tag_content = _config.formatters.param(tag_content);
+                tag_content = _config.formatters.param(_config.formatters.escape(tag_content));
                 num_skip = tag_content.size();  // skip whatever we get back, don't try to parse
             } else if (tag == "a") {
                 if (argument.empty() || argument_name != "href") {
                     argument = tag_content;
                 }
-                tag_content = _config.formatters.url(tag_content, argument);
+                tag_content = _config.formatters.url(_config.formatters.escape(tag_content), argument);
                 num_skip = tag_content.size();  // skip whatever we get back, don't try to parse
             } else if (tag == "profile") {
                 if (argument_name == "name" && argument.size() > 0) {
@@ -331,8 +350,11 @@ string ParsedEvent::processMessage(const string& message) const
                 tag_content = "";
             }
 
-            ret = ret.substr(0, i) + tag_content + ret.substr(closing_tag_pos + tag.size() + 3);
-            i = i - 1 + num_skip;
+            size_t escape_length_difference;
+            ret = escape_previous(ret, i, escape_length_difference) + tag_content +
+                  ret.substr(closing_tag_pos + tag.size() + 3);
+            i = i - 1 + num_skip + escape_length_difference;
+            escape_start = i + 1;
 
         } else if (ret[i] == '{') {  // parse arguments printing
             size_t format_end_pos = ret.find('}', i);
@@ -342,22 +364,22 @@ string ParsedEvent::processMessage(const string& message) const
 
             const string format = ret.substr(i + 1, format_end_pos - i - 1);
             char* argument_end = nullptr;
-            int argument_idx = strtol(format.c_str(), &argument_end, 0) - 1;
+            int argument_idx = static_cast<int>(strtol(format.c_str(), &argument_end, 0)) - 1;
             if (argument_end == nullptr || argument_idx < 0 ||
                 argument_idx >= (int)_event_definition.arguments.size()) {
                 continue;
             }
 
-            size_t index = argument_end - format.c_str();
+            size_t index = static_cast<size_t>(argument_end - format.c_str());
 
             // check for decimal digits [:.NUM_DECIMAL_DIGITS]
             int num_decimal_digits = -1;
             if (index < format.length() && format[index] == ':') {
                 ++index;
                 if (index < format.length() && format[index] == '.') {
-                    num_decimal_digits = strtol(format.c_str() + index + 1, &argument_end, 0);
+                    num_decimal_digits = static_cast<int>(strtol(format.c_str() + index + 1, &argument_end, 0));
                     if (argument_end) {
-                        index = argument_end - format.c_str();
+                        index = static_cast<size_t>(argument_end - format.c_str());
                     }
                 }
             }
@@ -371,37 +393,67 @@ string ParsedEvent::processMessage(const string& message) const
             LIBEVENTS_PARSER_DEBUG_PRINTF("printf format: %s, arg idx=%i, digits=%i, unit=%s\n", format.c_str(),
                                           argument_idx, num_decimal_digits, unit_str.c_str());
             string argument = getFormattedArgument(argument_idx, num_decimal_digits, unit_str);
-            ret = ret.substr(0, i) + argument + ret.substr(format_end_pos + 1);
-            i += argument.size() - 1;
+            size_t escape_length_difference;
+            ret = escape_previous(ret, i, escape_length_difference) + argument + ret.substr(format_end_pos + 1);
+            i += argument.size() - 1 + escape_length_difference;
+            escape_start = i + 1;
         }
     }
 
+    size_t escape_length_difference;
+    ret = escape_previous(ret, ret.length(), escape_length_difference);
+
     trim(ret);
+    if (_config.formatters.post_transform) {
+        ret = _config.formatters.post_transform(ret);
+    }
     return ret;
 }
 
 ParsedEvent::Argument ParsedEvent::argumentValue(int index) const
 {
     int offset = 0;
-    for (int i = 0; i < index; ++i) {
+    for (size_t i = 0; i < static_cast<size_t>(index); ++i) {
         offset += baseTypeSize(_event_definition.arguments[i].type);
     }
-    int type_size = baseTypeSize(_event_definition.arguments[index].type);
+    int type_size = baseTypeSize(_event_definition.arguments[static_cast<size_t>(index)].type);
     if (offset + type_size > (int)sizeof(_event.arguments)) {
         return {};
     }
     Argument value;
-    memcpy(&value.value, _event.arguments + offset, type_size);
+    memcpy(&value.value, _event.arguments + offset, static_cast<size_t>(type_size));
     return value;
 }
 
-bool Parser::loadDefinitionsFile(const string& definitions_file, translate_func translate)
+uint64_t ParsedEvent::argumentValueInt(int index) const
+{
+    if (index >= (int)_event_definition.arguments.size()) {
+        return 0;
+    }
+    Argument value = argumentValue(index);
+    switch (_event_definition.arguments[static_cast<size_t>(index)].type) {
+        case BaseType::uint8_t: return (uint64_t)value.value.val_uint8_t;
+        case BaseType::int8_t: return (uint64_t)value.value.val_int8_t;
+        case BaseType::uint16_t: return (uint64_t)value.value.val_uint16_t;
+        case BaseType::int16_t: return (uint64_t)value.value.val_int16_t;
+        case BaseType::uint32_t: return (uint64_t)value.value.val_uint32_t;
+        case BaseType::int32_t: return (uint64_t)value.value.val_int32_t;
+        case BaseType::uint64_t: return (uint64_t)value.value.val_uint64_t;
+        case BaseType::int64_t: return (uint64_t)value.value.val_int64_t;
+        case BaseType::float_t: return (uint64_t)value.value.val_float;
+        case BaseType::invalid: break;
+    }
+
+    return 0;
+}
+
+bool Parser::loadDefinitionsFile(const string& definitions_file)
 {
     try {
         ifstream stream(definitions_file);
         json j;
         stream >> j;
-        return loadDefinitions(j, translate);
+        return loadDefinitions(j);
 
     } catch (const json::exception& e) {
         UNUSED(e);
@@ -410,10 +462,10 @@ bool Parser::loadDefinitionsFile(const string& definitions_file, translate_func 
     return false;
 }
 
-bool Parser::loadDefinitions(const string& definitions, translate_func translate)
+bool Parser::loadDefinitions(const string& definitions)
 {
     try {
-        return loadDefinitions(json::parse(definitions), translate);
+        return loadDefinitions(json::parse(definitions));
 
     } catch (const json::exception& e) {
         UNUSED(e);
@@ -422,7 +474,7 @@ bool Parser::loadDefinitions(const string& definitions, translate_func translate
     return false;
 }
 
-bool Parser::loadDefinitions(const json& j, translate_func translate)
+bool Parser::loadDefinitions(const json& j)
 {
     // version check
     if (!j.contains("version") || j["version"].get<int>() < 1) {
@@ -459,10 +511,13 @@ bool Parser::loadDefinitions(const json& j, translate_func translate)
                     string enum_type = event_enum.at("type").get<string>();
 
                     if (event_enum.contains("description")) {
-                        enum_def->description = translate(event_enum.at("description").get<string>());
+                        enum_def->description = event_enum.at("description").get<string>();
                     }
                     if (event_enum.contains("is_bitfield")) {
                         enum_def->is_bitfield = event_enum.at("is_bitfield").get<bool>();
+                    }
+                    if (event_enum.contains("separator")) {
+                        enum_def->entry_separator = event_enum.at("separator").get<string>();
                     }
 
                     LIBEVENTS_PARSER_DEBUG_PRINTF("Enum: %s, type=%s\n", enum_def->name.c_str(), enum_type.c_str());
@@ -481,7 +536,7 @@ bool Parser::loadDefinitions(const json& j, translate_func translate)
                             uint64_t value = std::stoull(entry_iter.key());
                             EnumEntryDefinition entry_def;
                             entry_def.name = entry.at("name").get<string>();
-                            entry_def.description = translate(entry.at("description").get<string>());
+                            entry_def.description = entry.at("description").get<string>();
                             enum_def->entries.emplace(std::make_pair(value, entry_def));
                             LIBEVENTS_PARSER_DEBUG_PRINTF("  value: %" PRIu64 ", name=%s\n", value,
                                                           entry_def.name.c_str());
@@ -522,11 +577,18 @@ bool Parser::loadDefinitions(const json& j, translate_func translate)
                         event_def->event_namespace = event_namespace;
                         event_def->group_name = event_group_name;
 
+                        if (event.contains("type")) {
+                            event_def->type = event.at("type").get<string>();
+                        }
+                        if (event.contains("instance_arg_index")) {
+                            event_def->instance_arg_index = event.at("instance_arg_index").get<int>();
+                        }
+
                         event_def->name = event.at("name").get<string>();
-                        event_def->message = translate(event.at("message").get<string>());
+                        event_def->message = event.at("message").get<string>();
 
                         if (event.contains("description")) {
-                            event_def->description = translate(event.at("description").get<string>());
+                            event_def->description = event.at("description").get<string>();
                         }
 
                         uint32_t sub_id = std::stoul(event_iter.key()) & 0xffffff;
@@ -543,7 +605,7 @@ bool Parser::loadDefinitions(const json& j, translate_func translate)
                                 arg_def.name = arg.at("name").get<string>();
 
                                 if (arg.contains("description")) {
-                                    arg_def.description = translate(arg.at("description").get<string>());
+                                    arg_def.description = arg.at("description").get<string>();
                                 }
 
                                 string type = arg.at("type").get<string>();
@@ -591,6 +653,24 @@ bool Parser::loadDefinitions(const json& j, translate_func translate)
                     supported_components.insert(proto);
                 }
             }
+
+            if (component.contains("navigation_mode_groups")) {
+                auto navigation_mode_groups_js = component["navigation_mode_groups"];
+                if (_navigation_mode_groups.find(component_id) == _navigation_mode_groups.end()) {
+                    _navigation_mode_groups[component_id] = {};
+                }
+                NavigationModeGroups& navigation_mode_groups = _navigation_mode_groups[component_id];
+                for (json::const_iterator group_iter = navigation_mode_groups_js["groups"].begin();
+                     group_iter != navigation_mode_groups_js["groups"].end(); ++group_iter) {
+                    const auto& entry = group_iter.value();
+                    std::set<uint32_t> modes;
+                    int value = static_cast<int>(std::stoull(group_iter.key()));
+                    for (json::const_iterator mode_iter = entry.begin(); mode_iter != entry.end(); ++mode_iter) {
+                        modes.insert(mode_iter.value().get<uint32_t>());
+                    }
+                    navigation_mode_groups.groups.emplace(value, std::move(modes));
+                }
+            }
         }
 
     } catch (const json::exception& e) {
@@ -633,10 +713,18 @@ unique_ptr<ParsedEvent> Parser::parse(const EventType& event)
     return unique_ptr<ParsedEvent>(new ParsedEvent(event, _config, *iter->second.get()));
 }
 
-set<string> Parser::supportedProtocols(uint8_t component_id)
+set<string> Parser::supportedProtocols(uint8_t component_id) const
 {
     auto iter = _supported_protocols.find(component_id);
     if (iter == _supported_protocols.end())
+        return {};
+    return iter->second;
+}
+
+Parser::NavigationModeGroups Parser::navigationModeGroups(uint8_t component_id)
+{
+    auto iter = _navigation_mode_groups.find(component_id);
+    if (iter == _navigation_mode_groups.end())
         return {};
     return iter->second;
 }

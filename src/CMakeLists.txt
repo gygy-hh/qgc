@@ -33,6 +33,7 @@ if(BUILD_TESTING)
 	add_subdirectory(qgcunittest)
 
 	add_qgc_test(ComponentInformationCacheTest)
+	add_qgc_test(ComponentInformationTranslationTest)
 	add_qgc_test(CameraCalcTest)
 	add_qgc_test(CameraSectionTest)
 	add_qgc_test(CorridorScanComplexItemTest)
@@ -84,6 +85,8 @@ add_library(qgc
 	QGC.h
 	QGCApplication.cc
 	QGCApplication.h
+	QGCCachedFileDownload.cc
+	QGCCachedFileDownload.h
 	QGCComboBox.cc
 	QGCComboBox.h
 	QGCConfig.h
@@ -112,12 +115,11 @@ add_library(qgc
 	TerrainTile.h
 )
 
-set_source_files_properties(QGCApplication.cc PROPERTIES COMPILE_DEFINITIONS GIT_VERSION="${GIT_VERSION}")
+set_source_files_properties(QGCApplication.cc PROPERTIES COMPILE_DEFINITIONS APP_VERSION_STR="${APP_VERSION_STR}")
 
 add_subdirectory(ui)
 
 add_subdirectory(ADSB)
-add_subdirectory(Airmap)
 add_subdirectory(AnalyzeView)
 add_subdirectory(api)
 add_subdirectory(Audio)
@@ -131,6 +133,7 @@ add_subdirectory(FlightDisplay)
 add_subdirectory(FlightMap)
 add_subdirectory(FollowMe)
 add_subdirectory(Geo)
+add_subdirectory(Gimbal)
 add_subdirectory(GPS)
 add_subdirectory(Joystick)
 if (${QGC_GST_MICROHARD_ENABLED})
@@ -162,18 +165,19 @@ target_link_libraries(qgc
 		Qt5::Widgets
 
 		ADSB
-		Airmap
 		AnalyzeView
 		api
 		Audio
 		AutoPilotPlugins
 		Camera
 		comm
+		compression
 		FactSystem
 		FirmwarePlugin
 		FlightMap
 		FollowMe
 		Geo
+		Gimbal
 		gps
 		Joystick
 		MissionManager

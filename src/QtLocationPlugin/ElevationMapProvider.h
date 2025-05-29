@@ -42,4 +42,3 @@ class CopernicusElevationProvider : public ElevationProvider {
   protected:
     QString _getURL(const int x, const int y, const int zoom, QNetworkAccessManager* networkManager) override;
 };
-

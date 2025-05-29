@@ -12,13 +12,14 @@ This project contains the events interface, which includes the following:
   This also includes log processing.
 
 ### Design
-Initial design doc: https://docs.google.com/document/d/18qdDgfML97lItom09MJhngYnFzAm1zFdmlCKG7TaBpg/edit#heading=h.l8v2vka1vs88
+Initial design doc: https://docs.google.com/document/d/1VLdnvjG6r6Cw-_FSo9lcG-Nlk7eGA7DaEHhe-3bP4-Q
 
 ### Event definitions
 Event definitions are separated by namespaces.
-Each namespace has a name and an 8 bit component ID (typically matching the MAVLink component ID).
+Each namespace has a name and an 8 bit component ID (typically matching the MAVLink component ID. For multi-instance components, it should be the first one, e.g. GIMBAL1).
 Within a namespace, each event has a unique name and sub ID (24 bits). The event ID is the combined component ID with sub ID.
 So events can be uniquely identified for the whole system by ID or `<namespace>::<name>`.
+This is generally not required, as metadata is queried independently per MAVLink component. It is only relevant when combining all events from a system without further component identification, e.g. for logging.
 
 Each event can have a set of arguments, using either basic types or enums.
 
@@ -47,6 +48,8 @@ Supported format and parsing:
       - m^2: area in m^2
       - m/s: speed in m/s
       - C: temperature in degrees celcius
+      - These are used to be able to switch the display unit (e.g. metric vs
+        imperial)
 
 #### Log levels
 Events have 2 log levels:
@@ -65,14 +68,25 @@ A UI should not display unkown groups.
 Special groups:
 - *calibration*: used for the sensor/RC calibration protocol
 - *health* and *arming_check*: used to report health and arming check results.
-  Apart from the 2 summary messages, each event needs to have at least 2 arguments:
-  - `common::navigation_mode_category_t modes`: affected flight modes (bitmask)
-  - `uint8_t health_component_index`: affected health component index (to the `health_component_t` bitset), can be -1 if none applies.
+  Apart from the 2 summary messages (via `type='summary'`), each event needs to have at least 2 arguments:
+  - `<navigation_group>`: affected flight modes (bitmask)
+  - `uint8_t health_component_index`: affected health component index (to the `<health_component>` bitset), can be 0 if none applies.
+
+  `<navigation_group>` and `<health_component>` are custom enums (bitsets) based on any unsigned integer.
+  The mapping from the navigation groups to custom_modes is defined via `navigation_mode_groups` in the json.
+  The first entry (1. bit) in `<health_component>` must always be 'none'.
 
   The order of sending is:
   - `arming_check_summary`
   - set of N health and arming check events
   - `health_summary`
+
+  The set of checks can be split into multiple chunks that the receiver then combines.
+
+  See libs/cpp/parse/health_and_arming_checks.h for an implementation.
+
+  Events with type=`append_health_and_arming_messages` can be used to display a message with all the current arming and health warnings and errors appended to the message.
+  These events need to specify the mode as the first argument.
 
 #### common namespace
 Since events in the common namespace are used by multiple components, they cannot be changed arbitrarily.

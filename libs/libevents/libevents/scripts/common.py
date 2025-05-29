@@ -34,7 +34,7 @@ def base_type_from_enum(events, default_namespace: str, enum: str):
             e = comp["enums"][enum_name]
             if enum_name == enum_type:
                 return (e["type"], namespace+'::'+enum_type)
-    raise Exception("enum '{:}' definition not found.\nSupported base types: {}" \
+    raise ValueError("enum '{:}' definition not found.\nSupported base types: {}" \
                     .format(enum, list(base_types.keys())))
 
 def read_config():
@@ -43,6 +43,7 @@ def read_config():
     """
     conf = configparser.ConfigParser()
     cur_dir = os.path.dirname(os.path.realpath(__file__))
-    conf.read_file(open(os.path.join(cur_dir, '../config.ini')))
+    with open(os.path.join(cur_dir, '../config.ini'), encoding='utf-8') as config_file:
+        conf.read_file(config_file)
     return dict(conf.items("events"))
 

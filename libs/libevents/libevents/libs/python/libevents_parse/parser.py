@@ -1,6 +1,6 @@
 """ python events parsing libary """
 import json
-from typing import Tuple
+from typing import Tuple, Optional
 import struct
 import re
 
@@ -14,12 +14,14 @@ _base_types = {
     "uint64_t": {"size": 8, "unpack": struct.Struct('<Q').unpack},
     "int64_t": {"size": 8, "unpack": struct.Struct('<q').unpack},
     "float": {"size": 4, "unpack": struct.Struct('<f').unpack},
-    }
+}
+
 
 class ParserException(Exception):
     """
     Exception to indicate a parser error.
     """
+
 
 class ParsedEvent:
     """ representation of a parsed event (with metadata) """
@@ -33,23 +35,23 @@ class ParsedEvent:
         self._profile = profile
         self._debug = debug
 
-        self._values = [] # tuples of (value, enum)
+        self._values = []  # tuples of (value, enum)
         offset = 0
         for arg in self._event.get('arguments', []):
             base_type, enum = self._get_basetype(arg)
             size = _base_types[base_type]["size"]
-            value, = _base_types[base_type]["unpack"](self._arguments[offset:offset+size])
+            value, = _base_types[base_type]["unpack"](self._arguments[offset:offset + size])
             self._values.append((value, enum))
             offset += size
 
         self._debug_print("Event: {}, {}, values={}".format(self.event_id(),
                                                             self.name(), self._values))
 
-    def _get_basetype(self, event_arg: dict) -> Tuple[str, dict]:
+    def _get_basetype(self, event_arg: dict) -> Tuple[str, Optional[dict]]:
         """ get the basic type, and the enum definition if it's an enum """
         arg_type = event_arg['type']
         if arg_type in _base_types:
-            return (arg_type, None)
+            return arg_type, None
         # enum
         if '::' in arg_type:
             enum_type = arg_type
@@ -57,7 +59,6 @@ class ParsedEvent:
             enum_type = self.namespace() + '::' + arg_type
         enum = self._event_extras['enums'][enum_type]
         return (enum['type'], enum)
-
 
     def _debug_print(self, msg: str):
         """ debug output """
@@ -86,6 +87,10 @@ class ParsedEvent:
             return ''
         return self._process_message(self._event['description'])
 
+    def type(self) -> str:
+        """ get event type """
+        return self._event.get('type', '')
+
     def group(self) -> str:
         """ get event group name """
         return self._event_extras['group']
@@ -100,6 +105,10 @@ class ParsedEvent:
         """ get argument value (not enum type) """
         return self._values[idx][0]
 
+    def argument_enum(self, idx: int):
+        """ get argument enum type or None """
+        return self._values[idx][1]
+
     def argument_display_value(self, idx: int):
         """ get argument to display (for enum's it's the enum entry/bits) """
         value, enum = self._values[idx]
@@ -110,11 +119,12 @@ class ParsedEvent:
             size = _base_types[enum['type']]['size']
             ret_value = ""
             had_bit = False
-            for i in range(size*8):
-                bit = 1<<i
+            separator = enum.get('separator', '|')
+            for i in range(size * 8):
+                bit = 1 << i
                 if value & bit:
                     if had_bit:
-                        ret_value += "|"
+                        ret_value += separator
                     found = False
                     for entry_value in enum['entries']:
                         entry = enum['entries'][entry_value]
@@ -157,10 +167,24 @@ class ParsedEvent:
          * - returned string will be trimmed (removed whitespace)
          """
         i = 0
+        escape_start = 0
+
+        def escape_previous(msg: str, up_to_n: int) -> (str, int):
+            """ Escape msg[escape_start:up_to_n], and return msg[0:up_to_n]
+            :param msg: string to escape
+            :param up_to_n: max length
+            :return: (msg, escape_length_difference)
+            """
+            if escape_start == up_to_n:
+                return msg[0:escape_start], 0
+            escaped = (msg[0:escape_start] +
+                       self._event_extras['message-escape'](msg[escape_start:up_to_n]))
+            return escaped, len(escaped) - up_to_n
+
         while i < len(msg):
 
-            if msg[i] == '\\': # escaped character
-                msg = msg[:i]+msg[i+1:]
+            if msg[i] == '\\':  # escaped character
+                msg = msg[:i] + msg[i + 1:]
                 i += 1
                 continue
 
@@ -175,13 +199,13 @@ class ParsedEvent:
 
                 tag_name = m.group(1)
                 content_start_idx = m.start(4)
-                end_tag_idx = msg.find('</'+tag_name+'>', i+content_start_idx)
+                end_tag_idx = msg.find('</' + tag_name + '>', i + content_start_idx)
                 if end_tag_idx == -1:
                     self._debug_print("Error: invalid format")
                     i += 1
                     continue
 
-                tag_content = msg[i+content_start_idx:end_tag_idx]
+                tag_content = msg[i + content_start_idx:end_tag_idx]
                 num_skip = 0
                 if tag_name == "profile":
                     profile = ''
@@ -198,17 +222,21 @@ class ParsedEvent:
                         url = tag_content
                     else:
                         url = m.group(3)
-                    tag_content = self._event_extras['url-formatter'](tag_content, url)
+                    escaped_content = self._event_extras['message-escape'](tag_content)
+                    tag_content = self._event_extras['url-formatter'](escaped_content, url)
                     num_skip = len(tag_content)
                 elif tag_name == 'param':
-                    tag_content = self._event_extras['param-formatter'](tag_content)
+                    escaped_content = self._event_extras['message-escape'](tag_content)
+                    tag_content = self._event_extras['param-formatter'](escaped_content)
                     num_skip = len(tag_content)
-                else: # unknown tag
+                else:  # unknown tag
                     self._debug_print("unknown tag: {}".format(tag_name))
                     tag_content = ''
 
-                msg = msg[:i] + tag_content + msg[end_tag_idx+len(tag_name)+3:]
-                i += num_skip
+                msg_escaped, escape_len_diff = escape_previous(msg, i)
+                msg = msg_escaped + tag_content + msg[end_tag_idx + len(tag_name) + 3:]
+                i += num_skip + escape_len_diff
+                escape_start = i
 
             elif msg[i] == '{':
                 arg_end_idx = msg.find('}', i)
@@ -216,7 +244,7 @@ class ParsedEvent:
                     i += 1
                     self._debug_print("Error: } not found")
                     continue
-                arg = msg[i+1:arg_end_idx]
+                arg = msg[i + 1:arg_end_idx]
                 m = re.match(r"^(\d+)(?::(?:\.(\d+))?)?(m|m_v|m/s|m\^2|C)?$", arg)
                 if not m:
                     i += 1
@@ -229,16 +257,19 @@ class ParsedEvent:
                     continue
                 print_fmt = "{}"
                 if m.group(2) is not None:
-                    print_fmt = "{:."+m.group(2)+"f}"
+                    print_fmt = "{:." + m.group(2) + "f}"
                 arg_value = self.argument_display_value(arg_idx)
                 arg_value_str = print_fmt.format(arg_value)
                 unit = m.group(3)
                 if unit is not None:
                     arg_value_str += ' ' + self._parse_unit(unit)
-                msg = msg[:i] + arg_value_str + msg[arg_end_idx+1:]
-                i += len(arg_value_str)
+                msg_escaped, escape_len_diff = escape_previous(msg, i)
+                msg = msg_escaped + arg_value_str + msg[arg_end_idx + 1:]
+                i += len(arg_value_str) + escape_len_diff
+                escape_start = i
             else:
                 i += 1
+        msg, _ = escape_previous(msg, len(msg))
         return msg.strip()
 
     @staticmethod
@@ -257,12 +288,13 @@ class Parser:
         self._events = {}
         self._enums = {}
         self._debug = debug
-        self._url_formatter = lambda content, url: url
+        self._url_formatter = lambda content, url: content
         self._param_formatter = lambda param_name: param_name
+        self._message_escape = lambda msg: msg
 
     def load_definition_file(self, json_file: str):
         """ load event definitions from a json file """
-        with open(json_file, 'r') as j:
+        with open(json_file, 'r', encoding='utf-8') as j:
             self.load_definitions(json.load(j))
 
     def load_definitions(self, json_data: dict):
@@ -295,7 +327,7 @@ class Parser:
             namespace = comp["namespace"]
             for enum_name in comp.get("enums", []):
                 enum = comp["enums"][enum_name]
-                self._enums[namespace+'::'+enum_name] = enum
+                self._enums[namespace + '::' + enum_name] = enum
 
     def parse(self, event_id: int, arguments: bytes) -> ParsedEvent:
         """ Parse event from event ID and arguments """
@@ -317,7 +349,8 @@ class Parser:
                         'enums': self._enums,
                         'url-formatter': self._url_formatter,
                         'param-formatter': self._param_formatter,
-                        }
+                        'message-escape': self._message_escape,
+                    }
                     return ParsedEvent(event, event_extras, arguments, events,
                                        self._profile, self._debug)
         return None
@@ -338,3 +371,9 @@ class Parser:
         """
         self._param_formatter = formatter
 
+    def set_message_escape_method(self, message_escape):
+        """ set message escape callback method.
+            Can be used to e.g. escape HTML characters in a message / description
+            :param message_escape: lambda with (msg: str) args
+        """
+        self._message_escape = message_escape

@@ -24,8 +24,6 @@ import QGroundControl.FactControls      1.0
 import QGroundControl.Palette           1.0
 import QGroundControl.Controllers       1.0
 import QGroundControl.ShapeFileHelper   1.0
-import QGroundControl.Airspace          1.0
-import QGroundControl.Airmap            1.0
 
 Item {
     id: _root
@@ -40,7 +38,7 @@ Item {
     readonly property var   _defaultVehicleCoordinate:  QtPositioning.coordinate(37.803784, -122.462276)
     readonly property bool  _waypointsOnlyMode:         QGroundControl.corePlugin.options.missionWaypointsOnly
 
-    property bool   _airspaceEnabled:                    QGroundControl.airmapSupported ? (QGroundControl.settingsManager.airMapSettings.enableAirMap.rawValue && QGroundControl.airspaceManager.connected): false
+    property var    _planMasterController:              planMasterController
     property var    _missionController:                 _planMasterController.missionController
     property var    _geoFenceController:                _planMasterController.geoFenceController
     property var    _rallyPointController:              _planMasterController.rallyPointController
@@ -69,16 +67,6 @@ Item {
         return coordinate
     }
 
-    function updateAirspace(reset) {
-        if(_airspaceEnabled) {
-            var coordinateNW = editorMap.toCoordinate(Qt.point(0,0), false /* clipToViewPort */)
-            var coordinateSE = editorMap.toCoordinate(Qt.point(width,height), false /* clipToViewPort */)
-            if(coordinateNW.isValid && coordinateSE.isValid) {
-                QGroundControl.airspaceManager.setROI(coordinateNW, coordinateSE, true /*planView*/, reset)
-            }
-        }
-    }
-
     property bool _firstMissionLoadComplete:    false
     property bool _firstFenceLoadComplete:      false
     property bool _firstRallyLoadComplete:      false
@@ -89,19 +77,6 @@ Item {
         map:                        editorMap
         usePlannedHomePosition:     true
         planMasterController:       _planMasterController
-    }
-
-    on_AirspaceEnabledChanged: {
-        if(QGroundControl.airmapSupported) {
-            if(_airspaceEnabled) {
-                planControlColapsed = QGroundControl.airspaceManager.airspaceVisible
-                updateAirspace(true)
-            } else {
-                planControlColapsed = false
-            }
-        } else {
-            planControlColapsed = false
-        }
     }
 
     onVisibleChanged: {
@@ -118,18 +93,10 @@ Item {
         target: _appSettings ? _appSettings.defaultMissionItemAltitude : null
         function onRawValueChanged() {
             if (_visualItems.count > 1) {
-                mainWindow.showComponentDialog(applyNewAltitude, qsTr("Apply new altitude"), mainWindow.showDialogDefaultWidth, StandardButton.Yes | StandardButton.No)
-            }
-        }
-    }
-
-    Component {
-        id: applyNewAltitude
-        QGCViewMessage {
-            message:    qsTr("You have changed the default altitude for mission items. Would you like to apply that altitude to all the items in the current mission?")
-            function accept() {
-                hideDialog()
-                _missionController.applyDefaultMissionAltitude()
+                mainWindow.showMessageDialog(qsTr("Apply new altitude"),
+                                             qsTr("You have changed the default altitude for mission items. Would you like to apply that altitude to all the items in the current mission?"),
+                                             StandardButton.Yes | StandardButton.No,
+                                             function() { _missionController.applyDefaultMissionAltitude() })
             }
         }
     }
@@ -159,7 +126,7 @@ Item {
                     onClicked: {
                         _planMasterController.showPlanFromManagerVehicle()
                         _promptForPlanUsageShowing = false
-                        hideDialog();
+                        close();
                     }
                 }
 
@@ -173,45 +140,15 @@ Item {
                             _planMasterController.dirty = true
                         }
                         _promptForPlanUsageShowing = false
-                        hideDialog()
+                        close()
                     }
                 }
             }
         }
     }
 
-
-    Component {
-        id: firmwareOrVehicleMismatchUploadDialogComponent
-        QGCViewMessage {
-            message: qsTr("This Plan was created for a different firmware or vehicle type than the firmware/vehicle type of vehicle you are uploading to. " +
-                            "This can lead to errors or incorrect behavior. " +
-                            "It is recommended to recreate the Plan for the correct firmware/vehicle type.\n\n" +
-                            "Click 'Ok' to upload the Plan anyway.")
-
-            function accept() {
-                _planMasterController.sendToVehicle()
-                hideDialog()
-            }
-        }
-    }
-
-    Connections {
-        target: QGroundControl.airspaceManager
-        function onAirspaceVisibleChanged() {
-            planControlColapsed = QGroundControl.airspaceManager.airspaceVisible
-        }
-    }
-
-    Component {
-        id: noItemForKML
-        QGCViewMessage {
-            message:    qsTr("You need at least one item to create a KML.")
-        }
-    }
-
     PlanMasterController {
-        id:         _planMasterController
+        id:         planMasterController
         flyView:    false
 
         Component.onCompleted: {
@@ -223,7 +160,7 @@ Item {
         onPromptForPlanUsageOnVehicleChange: {
             if (!_promptForPlanUsageShowing) {
                 _promptForPlanUsageShowing = true
-                mainWindow.showPopupDialogFromComponent(promptForPlanUsageOnVehicleChangePopupComponent)
+                promptForPlanUsageOnVehicleChangePopupComponent.createObject(mainWindow).open()
             }
         }
 
@@ -260,7 +197,13 @@ Item {
                     mainWindow.showMessageDialog(qsTr("Send To Vehicle"), qsTr("Current mission must be paused prior to uploading a new Plan"))
                     break
                 case MissionController.SendToVehiclePreCheckStateFirwmareVehicleMismatch:
-                    mainWindow.showComponentDialog(firmwareOrVehicleMismatchUploadDialogComponent, qsTr("Plan Upload"), mainWindow.showDialogDefaultWidth, StandardButton.Ok | StandardButton.Cancel)
+                    mainWindow.showMessageDialog(qsTr("Plan Upload"),
+                                                 qsTr("This Plan was created for a different firmware or vehicle type than the firmware/vehicle type of vehicle you are uploading to. " +
+                                                      "This can lead to errors or incorrect behavior. " +
+                                                      "It is recommended to recreate the Plan for the correct firmware/vehicle type.\n\n" +
+                                                      "Click 'Ok' to upload the Plan anyway."),
+                                                 StandardButton.Ok | StandardButton.Cancel,
+                                                 function() { _planMasterController.sendToVehicle() })
                     break
             }
         }
@@ -353,8 +296,6 @@ Item {
         }
     }
 
-    property int _moveDialogMissionItemIndex
-
     QGCFileDialog {
         id:             fileDialog
         folder:         _appSettings ? _appSettings.missionSavePath : ""
@@ -375,38 +316,6 @@ Item {
             _planMasterController.fitViewportToItems()
             _missionController.setCurrentPlanViewSeqNum(0, true)
             close()
-        }
-    }
-
-    Component {
-        id: moveDialog
-        QGCViewDialog {
-            function accept() {
-                var toIndex = toCombo.currentIndex
-                if (toIndex === 0) {
-                    toIndex = 1
-                }
-                _missionController.moveMissionItem(_moveDialogMissionItemIndex, toIndex)
-                hideDialog()
-            }
-            Column {
-                anchors.left:   parent.left
-                anchors.right:  parent.right
-                spacing:        ScreenTools.defaultFontPixelHeight
-
-                QGCLabel {
-                    anchors.left:   parent.left
-                    anchors.right:  parent.right
-                    wrapMode:       Text.WordWrap
-                    text:           qsTr("Move the selected mission item to the be after following mission item:")
-                }
-
-                QGCComboBox {
-                    id:             toCombo
-                    model:          _visualItems.count
-                    currentIndex:   _moveDialogMissionItemIndex
-                }
-            }
         }
     }
 
@@ -439,11 +348,9 @@ Item {
 
             onZoomLevelChanged: {
                 QGroundControl.flightMapZoom = zoomLevel
-                updateAirspace(false)
             }
             onCenterChanged: {
                 QGroundControl.flightMapPosition = center
-                updateAirspace(false)
             }
 
             MouseArea {
@@ -582,28 +489,6 @@ Item {
                 interactive:            _editingLayer == _layerRallyPoints
                 planView:               true
                 opacity:                _editingLayer != _layerRallyPoints ? editorMap._nonInteractiveOpacity : 1
-            }
-
-            // Airspace overlap support
-            MapItemView {
-                model:              _airspaceEnabled && QGroundControl.airspaceManager.airspaceVisible ? QGroundControl.airspaceManager.airspaces.circles : []
-                delegate: MapCircle {
-                    center:         object.center
-                    radius:         object.radius
-                    color:          object.color
-                    border.color:   object.lineColor
-                    border.width:   object.lineWidth
-                }
-            }
-
-            MapItemView {
-                model:              _airspaceEnabled && QGroundControl.airspaceManager.airspaceVisible ? QGroundControl.airspaceManager.airspaces.polygons : []
-                delegate: MapPolygon {
-                    path:           object.polygon
-                    color:          object.color
-                    border.color:   object.lineColor
-                    border.width:   object.lineWidth
-                }
             }
         }
 
@@ -751,67 +636,11 @@ Item {
                 anchors.right:      parent.right
                 anchors.top:        parent.top
                 //-------------------------------------------------------
-                // Airmap Airspace Control
-                AirspaceControl {
-                    id:             airspaceControl
-                    width:          parent.width
-                    visible:        _airspaceEnabled
-                    planView:       true
-                    showColapse:    true
-                }
-                //-------------------------------------------------------
-                // Mission Controls (Colapsed)
-                Rectangle {
-                    width:      parent.width
-                    height:     planControlColapsed ? colapsedRow.height + ScreenTools.defaultFontPixelHeight : 0
-                    color:      qgcPal.missionItemEditor
-                    radius:     _radius
-                    visible:    planControlColapsed && _airspaceEnabled
-                    Row {
-                        id:                     colapsedRow
-                        spacing:                ScreenTools.defaultFontPixelWidth
-                        anchors.left:           parent.left
-                        anchors.leftMargin:     ScreenTools.defaultFontPixelWidth
-                        anchors.verticalCenter: parent.verticalCenter
-                        QGCColoredImage {
-                            width:              height
-                            height:             ScreenTools.defaultFontPixelWidth * 2.5
-                            sourceSize.height:  height
-                            source:             "qrc:/res/waypoint.svg"
-                            color:              qgcPal.text
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        QGCLabel {
-                            text:               qsTr("Plan")
-                            color:              qgcPal.text
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                    QGCColoredImage {
-                        width:                  height
-                        height:                 ScreenTools.defaultFontPixelWidth * 2.5
-                        sourceSize.height:      height
-                        source:                 QGroundControl.airmapSupported ? "qrc:/airmap/expand.svg" : ""
-                        color:                  "white"
-                        visible:                QGroundControl.airmapSupported
-                        anchors.right:          parent.right
-                        anchors.rightMargin:    ScreenTools.defaultFontPixelWidth
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    MouseArea {
-                        anchors.fill:   parent
-                        enabled:        QGroundControl.airmapSupported
-                        onClicked: {
-                            QGroundControl.airspaceManager.airspaceVisible = false
-                        }
-                    }
-                }
-                //-------------------------------------------------------
                 // Mission Controls (Expanded)
                 QGCTabBar {
                     id:         layerTabBar
                     width:      parent.width
-                    visible:    (!planControlColapsed || !_airspaceEnabled) && QGroundControl.corePlugin.options.enablePlanViewSelector
+                    visible:    QGroundControl.corePlugin.options.enablePlanViewSelector
                     Component.onCompleted: currentIndex = 0
                     QGCTabButton {
                         text:       qsTr("Mission")
@@ -853,7 +682,7 @@ Item {
                         map:            editorMap
                         masterController:  _planMasterController
                         missionItem:    object
-                        width:          parent.width
+                        width:          missionItemEditorListView.width
                         readOnly:       false
                         onClicked:      _missionController.setCurrentPlanViewSeqNum(object.sequenceNumber, false)
                         onRemove: {
@@ -902,17 +731,17 @@ Item {
         }
 
         QGCLabel {
-                // Elevation provider notice on top of terrain plot
-                readonly property string _licenseString: QGroundControl.elevationProviderNotice
+            // Elevation provider notice on top of terrain plot
+            readonly property string _licenseString: QGroundControl.elevationProviderNotice
 
-                id:                         licenseLabel
-                visible:                    terrainStatus.visible && _licenseString !== ""
-                anchors.bottom:             terrainStatus.top
-                anchors.horizontalCenter:   terrainStatus.horizontalCenter
-                anchors.bottomMargin:       ScreenTools.defaultFontPixelWidth * 0.5
-                font.pointSize:             ScreenTools.smallFontPointSize
-                text:                       qsTr("Powered by %1").arg(_licenseString)
-            }
+            id:                         licenseLabel
+            visible:                    terrainStatus.visible && _licenseString !== ""
+            anchors.bottom:             terrainStatus.top
+            anchors.horizontalCenter:   terrainStatus.horizontalCenter
+            anchors.bottomMargin:       ScreenTools.defaultFontPixelWidth * 0.5
+            font.pointSize:             ScreenTools.smallFontPointSize
+            text:                       qsTr("Powered by %1").arg(_licenseString)
+        }
 
         TerrainStatus {
             id:                 terrainStatus
@@ -948,53 +777,33 @@ Item {
         }
     }
 
-    Component {
-        id: syncLoadFromVehicleOverwrite
-        QGCViewMessage {
-            id:         syncLoadFromVehicleCheck
-            message:   qsTr("You have unsaved/unsent changes. Loading from the Vehicle will lose these changes. Are you sure you want to load from the Vehicle?")
-            function accept() {
-                hideDialog()
-                _planMasterController.loadFromVehicle()
-            }
-        }
+    function showLoadFromFileOverwritePrompt(title) {
+        mainWindow.showMessageDialog(title,
+                                     qsTr("You have unsaved/unsent changes. Loading from a file will lose these changes. Are you sure you want to load from a file?"),
+                                     StandardButton.Yes | StandardButton.Cancel,
+                                     function() { _planMasterController.loadFromSelectedFile() } )
     }
 
-    Component {
-        id: syncLoadFromFileOverwrite
-        QGCViewMessage {
-            id:         syncLoadFromVehicleCheck
-            message:   qsTr("You have unsaved/unsent changes. Loading from a file will lose these changes. Are you sure you want to load from a file?")
-            function accept() {
-                hideDialog()
-                _planMasterController.loadFromSelectedFile()
-            }
-        }
-    }
-
-    property var createPlanRemoveAllPromptDialogMapCenter
-    property var createPlanRemoveAllPromptDialogPlanCreator
     Component {
         id: createPlanRemoveAllPromptDialog
-        QGCViewMessage {
-            message: qsTr("Are you sure you want to remove current plan and create a new plan? ")
-            function accept() {
-                createPlanRemoveAllPromptDialogPlanCreator.createPlan(createPlanRemoveAllPromptDialogMapCenter)
-                hideDialog()
-            }
+
+        QGCSimpleMessageDialog {
+            title:      qsTr("Create Plan")
+            text:       qsTr("Are you sure you want to remove current plan and create a new plan? ")
+            buttons:    StandardButton.Yes | StandardButton.No
+
+            property var mapCenter
+            property var planCreator
+
+            onAccepted: planCreator.createPlan(mapCenter)
         }
     }
 
-    Component {
-        id: clearVehicleMissionDialog
-        QGCViewMessage {
-            message: qsTr("Are you sure you want to remove all mission items and clear the mission from the vehicle?")
-            function accept() {
-                _planMasterController.removeAllFromVehicle()
-                _missionController.setCurrentPlanViewSeqNum(0, true)
-                hideDialog()
-            }
-        }
+    function clearButtonClicked() {
+        mainWindow.showMessageDialog(qsTr("Clear"),
+                                     qsTr("Are you sure you want to remove all mission items and clear the mission from the vehicle?"),
+                                     StandardButton.Yes | StandardButton.Cancel,
+                                     function() { _planMasterController.removeAllFromVehicle(); _missionController.setCurrentPlanViewSeqNum(0, true) })
     }
 
     //- ToolStrip DropPanel Components
@@ -1032,6 +841,17 @@ Item {
         } // Column
     }
 
+    function downloadClicked(title) {
+        if (_planMasterController.dirty) {
+            mainWindow.showMessageDialog(title,
+                                         qsTr("You have unsaved/unsent changes. Loading from the Vehicle will lose these changes. Are you sure you want to load from the Vehicle?"),
+                                         StandardButton.Yes | StandardButton.Cancel,
+                                         function() { _planMasterController.loadFromVehicle() })
+        } else {
+            _planMasterController.loadFromVehicle()
+        }
+    }
+
     Component {
         id: syncDropPanel
 
@@ -1039,7 +859,7 @@ Item {
             id:         columnHolder
             spacing:    _margin
 
-            property string _overwriteText: (_editingLayer == _layerMission) ? qsTr("Mission overwrite") : ((_editingLayer == _layerGeoFence) ? qsTr("GeoFence overwrite") : qsTr("Rally Points overwrite"))
+            property string _overwriteText: qsTr("Plan overwrite")
 
             QGCLabel {
                 id:                 unsavedChangedLabel
@@ -1104,9 +924,7 @@ Item {
                             preventStealing:    true
                             onClicked:          {
                                 if (_planMasterController.containsItems) {
-                                    createPlanRemoveAllPromptDialogMapCenter = _mapCenter()
-                                    createPlanRemoveAllPromptDialogPlanCreator = object
-                                    mainWindow.showComponentDialog(createPlanRemoveAllPromptDialog, qsTr("Create Plan"), mainWindow.showDialogDefaultWidth, StandardButton.Yes | StandardButton.No)
+                                    createPlanRemoveAllPromptDialog.createObject(mainWindow, { mapCenter: _mapCenter(), planCreator: object }).open()
                                 } else {
                                     object.createPlan(_mapCenter())
                                 }
@@ -1134,17 +952,6 @@ Item {
                 columnSpacing:      ScreenTools.defaultFontPixelWidth
                 visible:            storageSection.visible
 
-                /*QGCButton {
-                    text:               qsTr("New...")
-                    Layout.fillWidth:   true
-                    onClicked:  {
-                        dropPanel.hide()
-                        if (_planMasterController.containsItems) {
-                            mainWindow.showComponentDialog(removeAllPromptDialog, qsTr("New Plan"), mainWindow.showDialogDefaultWidth, StandardButton.Yes | StandardButton.No)
-                        }
-                    }
-                }*/
-
                 QGCButton {
                     text:               qsTr("Open...")
                     Layout.fillWidth:   true
@@ -1152,7 +959,7 @@ Item {
                     onClicked: {
                         dropPanel.hide()
                         if (_planMasterController.dirty) {
-                            mainWindow.showComponentDialog(syncLoadFromFileOverwrite, columnHolder._overwriteText, mainWindow.showDialogDefaultWidth, StandardButton.Yes | StandardButton.Cancel)
+                            showLoadFromFileOverwritePrompt(columnHolder._overwriteText)
                         } else {
                             _planMasterController.loadFromSelectedFile()
                         }
@@ -1191,7 +998,7 @@ Item {
                     onClicked: {
                         // First point does not count
                         if (_visualItems.count < 2) {
-                            mainWindow.showComponentDialog(noItemForKML, qsTr("KML"), mainWindow.showDialogDefaultWidth, StandardButton.Cancel)
+                            mainWindow.showMessageDialog(qsTr("KML"), qsTr("You need at least one item to create a KML."))
                             return
                         }
                         dropPanel.hide()
@@ -1227,13 +1034,10 @@ Item {
                     Layout.fillWidth:   true
                     enabled:            !_planMasterController.offline && !_planMasterController.syncInProgress
                     visible:            !QGroundControl.corePlugin.options.disableVehicleConnection
+
                     onClicked: {
                         dropPanel.hide()
-                        if (_planMasterController.dirty) {
-                            mainWindow.showComponentDialog(syncLoadFromVehicleOverwrite, columnHolder._overwriteText, mainWindow.showDialogDefaultWidth, StandardButton.Yes | StandardButton.Cancel)
-                        } else {
-                            _planMasterController.loadFromVehicle()
-                        }
+                        downloadClicked(columnHolder._overwriteText)
                     }
                 }
 
@@ -1245,7 +1049,7 @@ Item {
                     visible:            !QGroundControl.corePlugin.options.disableVehicleConnection
                     onClicked: {
                         dropPanel.hide()
-                        mainWindow.showComponentDialog(clearVehicleMissionDialog, text, mainWindow.showDialogDefaultWidth, StandardButton.Yes | StandardButton.Cancel)
+                        clearButtonClicked()
                     }
                 }
             }

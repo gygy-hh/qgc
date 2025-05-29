@@ -51,7 +51,7 @@ def main():
 
     cur_dir = os.path.dirname(os.path.realpath(__file__))
     schema_file = os.path.join(cur_dir, '../validation/schema.json')
-    with open(schema_file, 'r') as stream:
+    with open(schema_file, 'r', encoding='utf-8') as stream:
         schema = json.load(stream)
 
     # read configuration
@@ -61,7 +61,7 @@ def main():
     for input_file in input_files:
         if verbose:
             print("Validating {:}".format(input_file))
-        with open(input_file, 'r') as json_file:
+        with open(input_file, 'r', encoding='utf-8') as json_file:
             events = json.load(json_file, object_pairs_hook=dict_raise_on_duplicates)
 
         try:
@@ -101,21 +101,23 @@ def validate_event_description(description: str, num_args: int):
         backslash_idx = check_str.find('\\')
 
     i = 0
+    url_allowed = False
     while i < len(check_str):
 
         # enforce using tags for url's
-        if check_str[i:i+7] == 'http://' or check_str[i:i+8] == 'https://':
-            raise Exception("freestanding url found in:\n\n{:}\n\n" \
+        if not url_allowed and (check_str[i:i+7] == 'http://' or check_str[i:i+8] == 'https://'):
+            raise ValueError("freestanding url found in:\n\n{:}\n\n" \
                     "Use a tag in one of these formats:\n" \
                     "- <a>LINK</a>\n" \
                     "- <a href=\"LINK\">DESCRIPTION</a>".format(description))
+        url_allowed = False
 
         if check_str[i] == '<':
             # extract tag with 1 optional argument. Be strict with spacing to
             # simplify library implementations
             m = re.match(r"^<([a-z]+)(?: ([a-z]+)=\"([^\"]*)\")?>(.)", check_str[i:], re.DOTALL)
             if not m:
-                raise Exception("Invalid tag format in:\n\n{:}\n\n" \
+                raise ValueError("Invalid tag format in:\n\n{:}\n\n" \
                         "General form: <TAG[ ARG=\"VAL\"]>CONTENT</TAG>\n"
                         "Use \\< to escape a single '<'".format(description))
             #print(m.groups())
@@ -125,32 +127,34 @@ def validate_event_description(description: str, num_args: int):
             # "unknown" is for the tests
             known_tags = ["a", "param", "profile", "unknown"]
             if not tag_name in known_tags:
-                raise Exception("Unknown tag '<{:}>' in:\n\n{:}\n\n" \
+                raise ValueError("Unknown tag '<{:}>' in:\n\n{:}\n\n" \
                         "Known tags: {:}".format(tag_name, description, known_tags))
 
             if tag_name == "profile":
                 known_profiles = ["dev", "normal"]
                 if m.group(3) is None:
-                    raise Exception("Missing profile name in:\n\n{:}\n\n" \
+                    raise ValueError("Missing profile name in:\n\n{:}\n\n" \
                             "".format(description))
                 profile = m.group(3)
                 if profile.startswith('!'):
                     profile = profile[1:]
                 if m.group(2) != "name" or not profile in known_profiles:
-                    raise Exception("Unknown profile '{:}={:}' in:\n\n{:}\n\n" \
+                    raise ValueError("Unknown profile '{:}={:}' in:\n\n{:}\n\n" \
                             "Known profiles: {:}".format(
                                 m.group(2), profile, description, known_profiles))
+            elif tag_name == 'a':
+                url_allowed = True
 
             content_start_idx = m.start(4)
             end_tag_idx = check_str.find('</'+tag_name+'>', i+content_start_idx)
             if end_tag_idx == -1:
-                raise Exception("Ending tag for '<{:}>' not found in:\n\n{:}\n\n" \
+                raise ValueError("Ending tag for '<{:}>' not found in:\n\n{:}\n\n" \
                         "".format(tag_name, description))
             tag_content = check_str[i+content_start_idx:end_tag_idx]
 
             # check for nested tags
             if '<'+tag_name in tag_content:
-                raise Exception("Unsupported nested tag found for '<{:}>' in:\n\n{:}\n\n" \
+                raise ValueError("Unsupported nested tag found for '<{:}>' in:\n\n{:}\n\n" \
                         "".format(tag_name, description))
 
             # continue with checking the tag content
@@ -159,47 +163,101 @@ def validate_event_description(description: str, num_args: int):
         elif check_str[i] == '{':
             arg_end_idx = check_str.find('}', i)
             if arg_end_idx == -1:
-                raise Exception("Invalid argument, no '}}' found in:\n\n{:}\n\n" \
+                raise ValueError("Invalid argument, no '}}' found in:\n\n{:}\n\n" \
                         "Use escaping for a literal output: '\\{{'".format(description))
             arg = check_str[i+1:arg_end_idx]
             m = re.match(r"^(\d+)(?::(?:\.(\d+))?)?(m|m_v|m/s|m\^2|C)?$", arg)
             if not m:
-                raise Exception("Invalid argument ('{{{:}}}') in:\n\n{:}\n\n" \
+                raise ValueError("Invalid argument ('{{{:}}}') in:\n\n{:}\n\n" \
                         "General form: {{ARG_IDX[:.NUM_DECIMAL_DIGITS][UNIT]}}" \
                         .format(arg, description))
             #print(m.groups())
             arg_idx = int(m.group(1)) - 1
             if arg_idx < 0 or arg_idx >= num_args:
-                raise Exception("Invalid argument index ({:}) in:\n\n{:}\n\n" \
+                raise ValueError("Invalid argument index ({:}) in:\n\n{:}\n\n" \
                         "Valid range: [1..{:}]".format(arg_idx+1, description, num_args))
 
             i += len(arg) + 2
         elif check_str[i] in ('}', '>'):
-            raise Exception("Found stray '{:}' in:\n\n{:}\n\n" \
+            raise ValueError("Found stray '{:}' in:\n\n{:}\n\n" \
                     "You might want to escape it with '\\'".format(check_str[i], description))
         else:
             i += 1
 
 def validate_group(event, group_name, event_name, arguments):
     """ rules for certain groups """
-    if group_name in ('arming_check', 'health') \
-        and (not event_name in ('arming_check_summary', 'health_summary')):
-        assert len(arguments) >= 2, \
-            "missing arguments for health/arming_check event {:}".format(event_name)
-        assert arguments[0] == 'common::navigation_mode_category_t', \
-            "first health/arming_check event {:} argument must " \
-            "be {:}, but is {:}".format(
-                event_name, 'common::navigation_mode_category_t', arguments[0])
 
-        assert arguments[1] == 'uint8_t', \
-            "second health/arming_check event {:} argument must " \
-            "be {:}, but is {:}".format(
-                event_name, 'uint8_t', arguments[1])
+    def validate_arg_name(event, arguments, index, name):
+        assert event['arguments'][index]['name'] == name, \
+            "event '{:}' argument {:} name must " \
+            "be '{:}', but is '{:}'".format(
+            event_name, index, name, event['arguments'][index]['name'])
 
-        assert event['arguments'][1]['name'] == 'health_component_index', \
-            "second health/arming_check event {:} argument name must " \
-            "be {:}, but is {:}".format(
-                event_name, 'health_component_index', event['arguments'][1]['name'])
+    def validate_arg_type(event, arguments, index, type_name):
+        assert arguments[index] == type_name, \
+            "event '{:}' argument {:} type must " \
+            "be '{:}', but is '{:}'".format(
+            event_name, index, type_name, arguments[index])
+
+    if group_name in ('arming_check', 'health'):
+        event_type = event.get('type', '')
+        if event_type == 'summary':
+            assert len(arguments) >= 4, \
+                "missing arguments for health/arming_check summary event {:}".format(event_name)
+
+            validate_arg_name(event, arguments, 0, 'chunk_idx')
+            validate_arg_type(event, arguments, 0, 'uint8_t')
+
+            assert arguments[1] not in common.base_types, \
+                "health/arming_check event {:} argument 1 must " \
+                "be a mode group enum, but is {:}".format(
+                    event_name, arguments[1])
+
+            if group_name == 'arming_check':
+                validate_arg_name(event, arguments, 1, 'error')
+                validate_arg_name(event, arguments, 2, 'warning')
+                validate_arg_type(event, arguments, 2, arguments[1])
+                validate_arg_name(event, arguments, 3, 'can_arm')
+                validate_arg_name(event, arguments, 4, 'can_run')
+            else: # 'health'
+                validate_arg_name(event, arguments, 1, 'is_present')
+                validate_arg_name(event, arguments, 2, 'error')
+                validate_arg_type(event, arguments, 2, arguments[1])
+                validate_arg_name(event, arguments, 3, 'warning')
+                validate_arg_type(event, arguments, 3, arguments[1])
+        else:
+            assert len(arguments) >= 2, \
+                "missing arguments for health/arming_check event {:}".format(event_name)
+            assert arguments[0] not in common.base_types, \
+                "first health/arming_check event {:} argument must " \
+                "be a mode group enum, but is {:}".format(
+                    event_name, arguments[0])
+
+            validate_arg_type(event, arguments, 1, 'uint8_t')
+            validate_arg_name(event, arguments, 1, 'health_component_index')
+
+def validate_type(event, group_name, event_name, arguments):
+    """ rules for certain types """
+
+    if not 'type' in event:
+        return
+
+    valid_types = []
+    if group_name == 'default':
+        valid_types = ['append_health_and_arming_messages']
+        if event['type'] == valid_types[0]:
+            # arg0 == mode
+            assert arguments[0] == 'uint32_t', \
+                "event '{:}' argument {:} must " \
+                "be of type '{:}', but is '{:}'".format(
+                event_name, 0, 'uint32_t', arguments[0])
+    elif group_name in ('arming_check', 'health'):
+        valid_types = ['summary']
+
+    assert event['type'] in valid_types, \
+            "event '{:}' type must be one of '{:}', but is '{:}'".format(
+            event_name, valid_types, event['type'])
+
 
 def validate_event_arguments(config, event, events, namespace):
     """ ensure all enums exist
@@ -225,7 +283,7 @@ def validate_event_arguments(config, event, events, namespace):
         arguments_size += common.base_types[base_type]['size']
 
     if arguments_size > int(config['max_arguments_size']):
-        raise Exception("Argument size exceeded for event {:} ({:} > {:})" \
+        raise ValueError("Argument size exceeded for event {:} ({:} > {:})" \
                 .format(namespace+'::'+event["name"], arguments_size, config['max_arguments_size']))
     return arguments
 
@@ -248,7 +306,7 @@ def extra_validation(events, config):
         namespace = comp["namespace"]
 
         if namespace in all_namespaces:
-            raise Exception("Duplicate namespace: {:}".format(namespace))
+            raise ValueError("Duplicate namespace: {:}".format(namespace))
         all_namespaces.add(namespace)
 
 
@@ -266,17 +324,18 @@ def extra_validation(events, config):
                     event_name = event["name"]
 
                     if event_sub_id in all_event_id:
-                        raise Exception("Duplicate event id: {:} ({:})".format(
+                        raise ValueError("Duplicate event id: {:} ({:})".format(
                             event_sub_id, event['name']))
                     all_event_id.add(event_sub_id)
                     if event_name in all_event_names:
-                        raise Exception("Duplicate event name: {:}".format(event_name))
+                        raise ValueError("Duplicate event name: {:}".format(event_name))
                     all_event_names.add(event_name)
 
                     arguments = validate_event_arguments(config, event, events, namespace)
 
-                    # rules for certain groups
+                    # rules for certain groups & types
                     validate_group(event, group_name, event_name, arguments)
+                    validate_type(event, group_name, event_name, arguments)
 
                     validate_event_description(event["message"], len(arguments))
                     if "description" in event:

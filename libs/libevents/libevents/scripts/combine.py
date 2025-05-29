@@ -29,14 +29,18 @@ def main():
 
     events = {}
     for input_file in input_files:
-        with open(input_file, 'r') as json_file:
+        with open(input_file, 'r', encoding='utf-8') as json_file:
             new_events = json.load(json_file)
             assert "version" in new_events
-            assert new_events["version"] == 1
+            assert new_events["version"] == 1 or new_events["version"] == 2
 
             if not events:
                 events = new_events
                 continue
+
+            # translation: just need to make sure we pick one
+            if "translation" in new_events and "translation" not in events:
+                events["translation"] = new_events["translation"]
 
             # merge new_events into events
             for comp_id in new_events["components"]:
@@ -72,7 +76,8 @@ def main():
                                 event = group["events"][event_sub_id]
                                 assert not event_sub_id in matching_group["events"], \
                                     "ID collision: {:}".format(event_sub_id)
-                                assert not any(event["name"] == e["name"] \
+                                assert not any(event["name"] == \
+                                    matching_group["events"][e]["name"] \
                                     for e in matching_group["events"]), \
                                     "event name collision: {:}".format(event["name"])
                                 matching_group["events"][event_sub_id] = event
@@ -83,11 +88,16 @@ def main():
                         matching_comp["supported_protocols"] = \
                             list(set(matching_comp.get("supported_protocols", []) +
                             component["supported_protocols"]))
+
+                    if "navigation_mode_groups" in component:
+                        assert "navigation_mode_groups" not in matching_comp
+                        matching_comp["navigation_mode_groups"] = \
+                            component["navigation_mode_groups"]
                 else:
                     events["components"][comp_id] = component
 
-    with open(output_file, 'w') as f:
-        f.write(json.dumps(events, indent=2))
+    with open(output_file, 'w', encoding='utf-8') as f:
+        f.write(json.dumps(events, indent=2, sort_keys=True))
 
 if __name__ == "__main__":
     main()

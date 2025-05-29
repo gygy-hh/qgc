@@ -12,6 +12,8 @@ add_library(Settings
 	BrandImageSettings.h
 	FirmwareUpgradeSettings.cc
 	FirmwareUpgradeSettings.h
+	GimbalControllerSettings.cc
+	GimbalControllerSettings.h
 	FlightMapSettings.cc
 	FlightMapSettings.h
 	FlyViewSettings.cc
@@ -30,6 +32,8 @@ add_library(Settings
 	UnitsSettings.h
 	VideoSettings.cc
 	VideoSettings.h
+	RemoteIDSettings.h
+	RemoteIDSettings.cc
 )
 
 target_link_libraries(Settings

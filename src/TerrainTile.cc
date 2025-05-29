@@ -150,9 +150,9 @@ QByteArray TerrainTile::serializeFromAirMapJson(const QByteArray& input)
 
     QString errorString;
     QList<JsonHelper::KeyValidateInfo> rootVersionKeyInfoList = {
-                                                                 { _jsonStatusKey, QJsonValue::String, true },
-                                                                 { _jsonDataKey,   QJsonValue::Object, true },
-                                                                 };
+        { _jsonStatusKey, QJsonValue::String, true },
+        { _jsonDataKey,   QJsonValue::Object, true },
+    };
     if (!JsonHelper::validateKeys(rootObject, rootVersionKeyInfoList, errorString)) {
         qCWarning(TerrainTileLog) << "TerrainTile::serializeFromAirMapJson: Error in reading json: " << errorString;
         return QByteArray();
@@ -164,10 +164,10 @@ QByteArray TerrainTile::serializeFromAirMapJson(const QByteArray& input)
     }
     const QJsonObject& dataObject = rootObject[_jsonDataKey].toObject();
     QList<JsonHelper::KeyValidateInfo> dataVersionKeyInfoList = {
-                                                                 { _jsonBoundsKey, QJsonValue::Object, true },
-                                                                 { _jsonStatsKey,  QJsonValue::Object, true },
-                                                                 { _jsonCarpetKey, QJsonValue::Array, true },
-                                                                 };
+        { _jsonBoundsKey, QJsonValue::Object, true },
+        { _jsonStatsKey,  QJsonValue::Object, true },
+        { _jsonCarpetKey, QJsonValue::Array, true },
+    };
     if (!JsonHelper::validateKeys(dataObject, dataVersionKeyInfoList, errorString)) {
         qCWarning(TerrainTileLog) << "TerrainTile::serializeFromAirMapJson: Error in reading json: " << errorString;
         return QByteArray();
@@ -176,9 +176,9 @@ QByteArray TerrainTile::serializeFromAirMapJson(const QByteArray& input)
     // Bounds
     const QJsonObject& boundsObject = dataObject[_jsonBoundsKey].toObject();
     QList<JsonHelper::KeyValidateInfo> boundsVersionKeyInfoList = {
-                                                                   { _jsonSouthWestKey, QJsonValue::Array, true },
-                                                                   { _jsonNorthEastKey, QJsonValue::Array, true },
-                                                                   };
+        { _jsonSouthWestKey, QJsonValue::Array, true },
+        { _jsonNorthEastKey, QJsonValue::Array, true },
+    };
     if (!JsonHelper::validateKeys(boundsObject, boundsVersionKeyInfoList, errorString)) {
         qCWarning(TerrainTileLog) << "TerrainTile::serializeFromAirMapJson: Error in reading json: " << errorString;
         return QByteArray();
@@ -201,10 +201,10 @@ QByteArray TerrainTile::serializeFromAirMapJson(const QByteArray& input)
     // Stats
     const QJsonObject& statsObject = dataObject[_jsonStatsKey].toObject();
     QList<JsonHelper::KeyValidateInfo> statsVersionKeyInfoList = {
-                                                                  { _jsonMinElevationKey, QJsonValue::Double, true },
-                                                                  { _jsonMaxElevationKey, QJsonValue::Double, true },
-                                                                  { _jsonAvgElevationKey, QJsonValue::Double, true },
-                                                                  };
+        { _jsonMinElevationKey, QJsonValue::Double, true },
+        { _jsonMaxElevationKey, QJsonValue::Double, true },
+        { _jsonAvgElevationKey, QJsonValue::Double, true },
+    };
     if (!JsonHelper::validateKeys(statsObject, statsVersionKeyInfoList, errorString)) {
         qCWarning(TerrainTileLog) << "TerrainTile::serializeFromAirMapJson: Error in reading json: " << errorString;
         return QByteArray();

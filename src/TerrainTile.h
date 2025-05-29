@@ -16,7 +16,7 @@ Q_DECLARE_LOGGING_CATEGORY(TerrainTileLog)
 class TerrainTile
 {
 public:
-    TerrainTile()= default;
+    TerrainTile() = default;
     ~TerrainTile();
 
     /**
@@ -60,14 +60,13 @@ public:
     *
     * @return average elevation
     */
-   double avgElevation(void) const { return _isValid ? _tileInfo.avgElevation : qQNaN(); }
+    double avgElevation(void) const { return _isValid ? _tileInfo.avgElevation : qQNaN(); }
 
     /**
     * Accessor for the center coordinate
     *
     * @return center coordinate
     */
-    QGeoCoordinate centerCoordinate(void) const;
 
     static QByteArray serializeFromAirMapJson(const QByteArray& input);
 
@@ -85,10 +84,10 @@ private:
         int16_t gridSizeLon;
     } TileInfo_t;
 
-     TileInfo_t          _tileInfo;
+    TileInfo_t          _tileInfo;
+    int16_t**           _data;                                          /// 2D elevation data array
     double              _cellSizeLat;                                   /// data grid size in latitude direction
     double              _cellSizeLon;                                   /// data grid size in longitude direction
-    int16_t**           _data;                                          /// 2D elevation data array
     bool                _isValid;                                       /// data loaded is valid
 
     // Json keys

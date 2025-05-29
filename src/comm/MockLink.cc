@@ -32,8 +32,8 @@ QGC_LOGGING_CATEGORY(MockLinkVerboseLog, "MockLinkVerboseLog")
 // Vehicle position is set close to default Gazebo vehicle location. This allows for multi-vehicle
 // testing of a gazebo vehicle and a mocklink vehicle
 #if 1
-double      MockLink::_defaultVehicleLatitude =     47.397;
-double      MockLink::_defaultVehicleLongitude =    8.5455;
+double      MockLink::_defaultVehicleLatitude =     25.4301380;
+double      MockLink::_defaultVehicleLongitude =    117.8303142;
 double      MockLink::_defaultVehicleAltitude =     488.056;
 #else
 double      MockLink::_defaultVehicleLatitude =     47.6333022928789;
@@ -55,6 +55,9 @@ constexpr MAV_CMD MockLink::MAV_CMD_MOCKLINK_SECOND_ATTEMPT_RESULT_ACCEPTED;
 constexpr MAV_CMD MockLink::MAV_CMD_MOCKLINK_SECOND_ATTEMPT_RESULT_FAILED;
 constexpr MAV_CMD MockLink::MAV_CMD_MOCKLINK_NO_RESPONSE;
 constexpr MAV_CMD MockLink::MAV_CMD_MOCKLINK_NO_RESPONSE_NO_RETRY;
+constexpr MAV_CMD MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_ACCEPTED;
+constexpr MAV_CMD MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_FAILED;
+constexpr MAV_CMD MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_NO_ACK;
 
 // The LinkManager is only forward declared in the header, so a static_assert is here instead to ensure we update if the value changes.
 static_assert(LinkManager::invalidMavlinkChannel() == std::numeric_limits<uint8_t>::max(), "update MockLink::_mavlinkAuxChannel");
@@ -199,14 +202,22 @@ void MockLink::run(void)
     QTimer  timer1HzTasks;
     QTimer  timer10HzTasks;
     QTimer  timer500HzTasks;
+    QTimer  timerStatusText;
 
-    QObject::connect(&timer1HzTasks,  &QTimer::timeout, this, &MockLink::_run1HzTasks);
-    QObject::connect(&timer10HzTasks, &QTimer::timeout, this, &MockLink::_run10HzTasks);
+    QObject::connect(&timer1HzTasks,   &QTimer::timeout, this, &MockLink::_run1HzTasks);
+    QObject::connect(&timer10HzTasks,  &QTimer::timeout, this, &MockLink::_run10HzTasks);
     QObject::connect(&timer500HzTasks, &QTimer::timeout, this, &MockLink::_run500HzTasks);
+    QObject::connect(&timerStatusText, &QTimer::timeout, this, &MockLink::_sendStatusTextMessages);
 
     timer1HzTasks.start(1000);
     timer10HzTasks.start(100);
     timer500HzTasks.start(2);
+
+    // Wait a little bit for the ui to finish loading up before sending out status text messages
+    if (_sendStatusText) {
+        timerStatusText.setSingleShot(true);
+        timerStatusText.start(10000);
+    }
 
     // Send first set right away
     _run1HzTasks();
@@ -241,10 +252,6 @@ void MockLink::_run1HzTasks(void)
                 _sendHomePositionDelayCount--;
             } else {
                 _sendHomePosition();
-            }
-            if (_sendStatusText) {
-                _sendStatusText = false;
-                _sendStatusTextMessages();
             }
         }
     }
@@ -427,7 +434,7 @@ void MockLink::_sendSysStatus(void)
                 4200 * 4,   // voltage_battery
                 8000,       // current_battery
                 _battery1PctRemaining, // battery_remaining
-                0,0,0,0,0,0);
+                0,0,0,0,0,0,0,0,0);
     respondWithMavlinkMessage(msg);
 }
 
@@ -1048,6 +1055,53 @@ void MockLink::_handleFTP(const mavlink_message_t& msg)
     _mockLinkFTP->mavlinkMessageReceived(msg);
 }
 
+void MockLink::_handleInProgressCommandLong(const mavlink_command_long_t& request)
+{
+    uint8_t commandResult = MAV_RESULT_UNSUPPORTED;
+
+    switch (request.command) {
+    case MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_ACCEPTED:
+        // Test command which sends in progress messages and then acceptance ack
+        commandResult = MAV_RESULT_ACCEPTED;
+        break;
+    case MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_FAILED:
+        // Test command which sends in progress messages and then failure ack
+        commandResult = MAV_RESULT_FAILED;
+        break;
+    case MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_NO_ACK:
+        // Test command which sends in progress messages and then never sends final result ack
+        break;
+    }
+
+    mavlink_message_t commandAck;
+
+    mavlink_msg_command_ack_pack_chan(_vehicleSystemId,
+                                      _vehicleComponentId,
+                                      mavlinkChannel(),
+                                      &commandAck,
+                                      request.command,
+                                      MAV_RESULT_IN_PROGRESS,
+                                      1,    // progress
+                                      0,    // result_param2
+                                      0,    // target_system
+                                      0);   // target_component
+    respondWithMavlinkMessage(commandAck);
+
+    if (request.command != MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_NO_ACK) {
+        mavlink_msg_command_ack_pack_chan(_vehicleSystemId,
+                                        _vehicleComponentId,
+                                        mavlinkChannel(),
+                                        &commandAck,
+                                        request.command,
+                                        commandResult,
+                                        0,    // progress
+                                        0,    // result_param2
+                                        0,    // target_system
+                                        0);   // target_component
+        respondWithMavlinkMessage(commandAck);
+    }
+}
+
 void MockLink::_handleCommandLong(const mavlink_message_t& msg)
 {
     static bool firstCmdUser3 = true;
@@ -1059,7 +1113,7 @@ void MockLink::_handleCommandLong(const mavlink_message_t& msg)
 
     mavlink_msg_command_long_decode(&msg, &request);
 
-    _sendMavCommandCountMap[static_cast<MAV_CMD>(request.command)]++;
+    _receivedMavCommandCountMap[static_cast<MAV_CMD>(request.command)]++;
 
     switch (request.command) {
     case MAV_CMD_COMPONENT_ARM_DISARM:
@@ -1107,7 +1161,7 @@ void MockLink::_handleCommandLong(const mavlink_message_t& msg)
         commandResult = MAV_RESULT_FAILED;
         break;
     case MAV_CMD_MOCKLINK_SECOND_ATTEMPT_RESULT_ACCEPTED:
-        // Test command which returns MAV_RESULT_ACCEPTED on second attempt
+        // Test command which does not respond to first request and returns MAV_RESULT_ACCEPTED on second attempt
         if (firstCmdUser3) {
             firstCmdUser3 = false;
             return;
@@ -1117,7 +1171,7 @@ void MockLink::_handleCommandLong(const mavlink_message_t& msg)
         }
         break;
     case MAV_CMD_MOCKLINK_SECOND_ATTEMPT_RESULT_FAILED:
-        // Test command which returns MAV_RESULT_FAILED on second attempt
+        // Test command which does not respond to first request and returns MAV_RESULT_FAILED on second attempt
         if (firstCmdUser4) {
             firstCmdUser4 = false;
             return;
@@ -1128,7 +1182,12 @@ void MockLink::_handleCommandLong(const mavlink_message_t& msg)
         break;
     case MAV_CMD_MOCKLINK_NO_RESPONSE:
     case MAV_CMD_MOCKLINK_NO_RESPONSE_NO_RETRY:
-        // No response
+        // Test command which never responds
+        return;
+    case MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_ACCEPTED:
+    case MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_FAILED:
+    case MockLink::MAV_CMD_MOCKLINK_RESULT_IN_PROGRESS_NO_ACK:
+        _handleInProgressCommandLong(request);
         return;
     }
 
@@ -1245,8 +1304,25 @@ void MockLink::_sendHomePosition(void)
 void MockLink::_sendGpsRawInt(void)
 {
     static uint64_t timeTick = 0;
-    mavlink_message_t msg;
+    static double t = 0.0;
+    t += 0.0005;            // 控制动画速度（每秒 1 次则每次+0.1 rad）
 
+    // 中心点偏移（每架飞机一个中心点）
+    double centerLat = _defaultVehicleLatitude  + ((_vehicleSystemId - 128) * 0.001);
+    double centerLon = _defaultVehicleLongitude + ((_vehicleSystemId - 128) * 0.001);
+
+    // 半径为3000米对应的角度（单位°）
+    const double radiusLat = 3000.0 / 111000.0;
+    const double radiusLon = 3000.0 / (111000.0 * cos(centerLat * M_PI / 180.0));
+
+    // 水平八字轨迹
+    double offsetLat = radiusLat * std::sin(t) * std::cos(t);
+    double offsetLon = radiusLon * std::sin(t);
+
+    _vehicleLatitude  = centerLat  + offsetLat;
+    _vehicleLongitude = centerLon + offsetLon;
+
+    mavlink_message_t msg;
     mavlink_msg_gps_raw_int_pack_chan(_vehicleSystemId,
                                       _vehicleComponentId,
                                       mavlinkChannel(),
@@ -1260,13 +1336,7 @@ void MockLink::_sendGpsRawInt(void)
                                       UINT16_MAX,                           // velocity not known
                                       UINT16_MAX,                           // course over ground not known
                                       8,                                    // satellites visible
-                                      //-- Extension
-                                      0,                                    // Altitude (above WGS84, EGM96 ellipsoid), in meters * 1000 (positive for up).
-                                      0,                                    // Position uncertainty in meters * 1000 (positive for up).
-                                      0,                                    // Altitude uncertainty in meters * 1000 (positive for up).
-                                      0,                                    // Speed uncertainty in meters * 1000 (positive for up).
-                                      0,                                    // Heading / track uncertainty in degrees * 1e5.
-                                      65535);                               // Yaw not provided
+                                      0, 0, 0, 0, 0, 65535);                // extensions
     respondWithMavlinkMessage(msg);
 }
 
@@ -1681,7 +1751,7 @@ bool MockLink::_handleRequestMessage(const mavlink_command_long_t& request, bool
     }
         return true;
 
-    case MAVLINK_MSG_ID_COMPONENT_INFORMATION:
+    case MAVLINK_MSG_ID_COMPONENT_METADATA:
         if (_firmwareType == MAV_AUTOPILOT_PX4) {
             _sendGeneralMetaData();
             return true;
@@ -1718,21 +1788,18 @@ void MockLink::_sendGeneralMetaData(void)
 {
     mavlink_message_t   responseMsg;
 #if 1
-    char                metaDataURI[MAVLINK_MSG_COMPONENT_INFORMATION_FIELD_GENERAL_METADATA_URI_LEN]       = "mftp://[;comp=1]general.json";
+    char                metaDataURI[MAVLINK_MSG_COMPONENT_METADATA_FIELD_URI_LEN]       = "mftp://[;comp=1]general.json";
 #else
-    char                metaDataURI[MAVLINK_MSG_COMPONENT_INFORMATION_FIELD_GENERAL_METADATA_URI_LEN]       = "https://bit.ly/31nm0fs";
+    char                metaDataURI[MAVLINK_MSG_COMPONENT_METADATA_FIELD_URI_LEN]       = "https://bit.ly/31nm0fs";
 #endif
-    char                peripheralsMetaDataURI[MAVLINK_MSG_COMPONENT_INFORMATION_FIELD_PERIPHERALS_METADATA_URI_LEN]       = "";
 
-    mavlink_msg_component_information_pack_chan(_vehicleSystemId,
-                                                _vehicleComponentId,
-                                                mavlinkChannel(),
-                                                &responseMsg,
-                                                0,                          // time_boot_ms
-                                                100,                        // general_metadata_file_crc
-                                                metaDataURI,
-                                                0,                          // peripherals_metadata_file_crc
-                                                peripheralsMetaDataURI);
+    mavlink_msg_component_metadata_pack_chan(_vehicleSystemId,
+                                             _vehicleComponentId,
+                                             mavlinkChannel(),
+                                             &responseMsg,
+                                             0,                          // time_boot_ms
+                                             100,                        // general_metadata_file_crc
+                                             metaDataURI);
     respondWithMavlinkMessage(responseMsg);
 }
 

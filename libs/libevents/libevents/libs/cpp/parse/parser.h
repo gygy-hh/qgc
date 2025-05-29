@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "nlohmann_json/include/nlohmann/json_fwd.hpp"
+#include "nlohmann_json/single_include/nlohmann/json_fwd.hpp"
 
 namespace events
 {
@@ -33,6 +33,7 @@ struct EnumDefinition {
     BaseType type;
     std::string description;
     bool is_bitfield;
+    std::string entry_separator = "|";  ///< used to separate entries if is_bitfield is set
     std::map<uint64_t, EnumEntryDefinition> entries;
 };
 
@@ -50,6 +51,8 @@ struct EventDefinition {
     uint32_t id;
 
     std::string group_name;
+    std::string type;
+    int instance_arg_index{-1};
 
     std::string name;
     std::string message;
@@ -64,7 +67,12 @@ using EventDefinitions = std::map<uint32_t, std::unique_ptr<EventDefinition>>;  
 struct Formatters {
     std::function<std::string(const std::string& content)> param = [](const std::string& content) { return content; };
     std::function<std::string(const std::string& content, const std::string& link)> url =
-        [](const std::string& content, const std::string& link) { return link; };
+        [](const std::string& content, const std::string& /*link*/) { return content; };
+    std::function<std::string(const std::string& str)> escape = [](const std::string& str) {
+        return str;
+    };  ///< escape the content of a message (non-param & url)
+    std::function<std::string(const std::string& str)>
+        post_transform;  ///< transform a fully parsed message/description
 
     std::function<std::string(int64_t value, const std::string& unit)> int_value_with_unit;
     std::function<std::string(float value, int num_decimal_digits, const std::string& unit)> float_value_with_unit;
@@ -103,10 +111,12 @@ public:
     std::string description() const;
 
     const std::string& group() const { return _event_definition.group_name; }
+    const std::string& type() const { return _event_definition.type; }
 
-    int numArguments() const { return _event_definition.arguments.size(); }
+    int numArguments() const { return static_cast<int>(_event_definition.arguments.size()); }
     const EventArgumentDefinition& argument(int index) const { return _event_definition.arguments[index]; }
     Argument argumentValue(int index) const;
+    uint64_t argumentValueInt(int index) const;
 
     const EventType& eventData() const { return _event; }
 
@@ -131,12 +141,12 @@ public:
     Parser() = default;
     ~Parser() = default;
 
-    using translate_func = std::function<std::string(const std::string&)>;
+    struct NavigationModeGroups {
+        std::map<int, std::set<uint32_t>> groups;
+    };
 
-    bool loadDefinitionsFile(
-        const std::string& definitions_file, translate_func translate = [](const std::string& s) { return s; });
-    bool loadDefinitions(
-        const std::string& definitions, translate_func translate = [](const std::string& s) { return s; });
+    bool loadDefinitionsFile(const std::string& definitions_file);
+    bool loadDefinitions(const std::string& definitions);
 
     std::unique_ptr<ParsedEvent> parse(const EventType& event);
 
@@ -150,16 +160,19 @@ public:
 
     bool hasDefinitions() const { return !_events.empty(); }
 
-    std::set<std::string> supportedProtocols(uint8_t component_id);
+    std::set<std::string> supportedProtocols(uint8_t component_id) const;
+
+    NavigationModeGroups navigationModeGroups(uint8_t component_id);
 
 private:
-    bool loadDefinitions(const nlohmann::json& j, translate_func translate);
+    bool loadDefinitions(const nlohmann::json& j);
     EnumDefinition* findEnumDefinition(const std::string& event_namespace, const std::string& type);
 
     EnumDefinitions _enums;
     EventDefinitions _events;
     Config _config;
     std::map<uint32_t, std::set<std::string>> _supported_protocols;
+    std::map<uint32_t, NavigationModeGroups> _navigation_mode_groups;
 };
 
 }  // namespace parser

@@ -23,7 +23,7 @@ QGC_LOGGING_CATEGORY(QGCMapUrlEngineLog, "QGCMapUrlEngineLog")
 #include "QGCApplication.h"
 #include "QGCMapEngine.h"
 #include "SettingsManager.h"
-#include "QGCMapUrlEngine.h"
+
 
 #include <QByteArray>
 #include <QEventLoop>
@@ -34,6 +34,7 @@ QGC_LOGGING_CATEGORY(QGCMapUrlEngineLog, "QGCMapUrlEngineLog")
 
 const char* UrlFactory::kCopernicusElevationProviderKey = "Copernicus Elevation";
 const char* UrlFactory::kCopernicusElevationProviderNotice = "© Airbus Defence and Space GmbH";
+
 //-----------------------------------------------------------------------------
 UrlFactory::UrlFactory() : _timeout(5 * 1000) {
 
@@ -44,7 +45,7 @@ UrlFactory::UrlFactory() : _timeout(5 * 1000) {
     _providersTable["Google Satellite"]  = new GoogleSatelliteMapProvider(this);
     _providersTable["Google Terrain"]    = new GoogleTerrainMapProvider(this);
     _providersTable["Google Hybrid"]    = new GoogleHybridMapProvider(this);
-    _providersTable["Google Labels"]     = new GoogleTerrainMapProvider(this);
+    _providersTable["Google Labels"]     = new GoogleLabelsMapProvider(this);
 #endif
 
     _providersTable["Bing Road"]      = new BingRoadMapProvider(this);
@@ -52,6 +53,7 @@ UrlFactory::UrlFactory() : _timeout(5 * 1000) {
     _providersTable["Bing Hybrid"]    = new BingHybridMapProvider(this);
 
     _providersTable["Statkart Topo"] = new StatkartMapProvider(this);
+    _providersTable["Statkart Basemap"] = new StatkartBaseMapProvider(this);
 
     _providersTable["Eniro Topo"] = new EniroMapProvider(this);
 
@@ -72,7 +74,7 @@ UrlFactory::UrlFactory() : _timeout(5 * 1000) {
 
     //_providersTable["MapQuest Map"] = new MapQuestMapMapProvider(this);
     //_providersTable["MapQuest Sat"] = new MapQuestSatMapProvider(this);
-    
+
     _providersTable["VWorld Street Map"] = new VWorldStreetMapProvider(this);
     _providersTable["VWorld Satellite Map"] = new VWorldSatMapProvider(this);
 
@@ -83,9 +85,9 @@ UrlFactory::UrlFactory() : _timeout(5 * 1000) {
     _providersTable["Japan-GSI Anaglyph"] = new JapanAnaglyphMapProvider(this);
     _providersTable["Japan-GSI Slope"] = new JapanSlopeMapProvider(this);
     _providersTable["Japan-GSI Relief"] = new JapanReliefMapProvider(this);
-    
+
     _providersTable["LINZ Basemap"] = new LINZBasemapMapProvider(this);
-    
+
     _providersTable["CustomURL Custom"] = new CustomURLMapProvider(this);
 }
 
@@ -141,7 +143,7 @@ QNetworkRequest UrlFactory::getTileURL(const QString& type, int x, int y, int zo
 quint32 UrlFactory::averageSizeForType(const QString& type) {
     if (_providersTable.find(type) != _providersTable.end()) {
         return _providersTable[type]->getAverageSize();
-    } 
+    }
     qCDebug(QGCMapUrlEngineLog) << "UrlFactory::averageSizeForType " << type
         << " Not registered";
 
@@ -154,13 +156,9 @@ quint32 UrlFactory::averageSizeForType(const QString& type) {
 }
 
 QString UrlFactory::getTypeFromId(int id) {
-
-    QHashIterator<QString, MapProvider*> i(_providersTable);
-
-    while (i.hasNext()) {
-        i.next();
-        if ((int)(qHash(i.key())>>1) == id) {
-            return i.key();
+    for (auto it = _providersTable.constBegin(); it != _providersTable.constEnd(); ++it) {
+        if ((int)(qHash(it.key()) >> 1) == id) {
+            return it.key();
         }
     }
     qCDebug(QGCMapUrlEngineLog) << "getTypeFromId : id not found" << id;
@@ -178,6 +176,7 @@ MapProvider* UrlFactory::getMapProviderFromId(int id)
     return nullptr;
 }
 
+//-----------------------------------------------------------------------------
 // Todo : qHash produce a uint bigger than max(int)
 // There is still a low probability for this to
 // generate similar hash for different types

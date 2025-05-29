@@ -58,7 +58,7 @@ public:
 
     bool isElevation(int mapId);
 
-private:
+  private:
     int             _timeout;
     QHash<QString, MapProvider*> _providersTable;
     void registerProvider(QString Name, MapProvider* provider);

@@ -35,6 +35,7 @@ for json in ${json_files[@]}; do
 	./scripts/validate.py $json
 done
 check_json_format validation/schema.json
+check_json_format validation/schema.translation.json
 
 ./scripts/generate_all.sh --check || (echo -e "Run\n./scripts/generate_all.sh\nand commit the changes\n" && exit -1)
 
@@ -48,7 +49,7 @@ echo "Running C++ tests"
 BUILD_DIR=build_ci
 [ ! -d "$BUILD_DIR" ] && mkdir -p "$BUILD_DIR"
 cd "$BUILD_DIR"
-cmake ..
+cmake .. -G "Unix Makefiles"
 make
 echo "Running Tests"
 ./tests/parser_test
@@ -60,6 +61,7 @@ popd
 pushd "$DIR"/../libs/python
 echo "Running Python tests"
 ./tests/parser.py
+./tests/health_and_arming_checks.py
 popd
 
 exit 0
