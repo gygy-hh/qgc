@@ -96,7 +96,6 @@ Item {
         }
     }
 
-
     // 解锁/上锁所有设备
     QGCButton {
         id:         armButtom
@@ -104,6 +103,7 @@ Item {
         anchors.right: _multiList.left
         anchors.top: _multiList.top
         anchors.rightMargin: _margins
+        visible:    false //globals.activeVehicle
         onClicked:  {
             armDialog.open()
         }
@@ -122,22 +122,31 @@ Item {
         }
     }
 
+    // 无人机队列
     MultiVehicleList {
         id:                 _multiList
         anchors.margins:    _toolsMargin
-        anchors.top:        multiVehiclePanelSelector.visible ? multiVehiclePanelSelector.bottom : parent.top
+        anchors.top:        parent.top
+        height:             parent.height * 0.6
         anchors.right:      parent.right
-        width:              multiVehiclePanelSelector.showSingleVehiclePanel ? _rightPanelWidth : ScreenTools.defaultFontPixelWidth * 50
-        // width:               _rightPanelWidth
-        height:             parent.height - y - _toolsMargin
-        visible:            globals.activeVehicle && !multiVehiclePanelSelector.showSingleVehiclePanel
-
+        width:              ScreenTools.defaultFontPixelWidth * 50
+        visible:            globals.activeVehicle
         Component.onCompleted: {
             for(var i=0; i<2; i++)
                 QGroundControl.startPX4MockLink(false)
         }
     }
 
+    // 巡飞设备队列
+    MultiUdpDeviceList {
+        id:                 _multiUdpList
+        anchors.top:        globals.activeVehicle ? _multiList.bottom : parent.top
+        anchors.right:      parent.right
+        anchors.margins:    _toolsMargin
+        width:              _multiList.width
+        height:             parent.height * 0.4
+        visible:            true
+    }
 
     GuidedActionConfirm {
         anchors.margins:            _toolsMargin

@@ -22,6 +22,7 @@ import QGroundControl.FlightMap     1.0
 Item {
     id: root
     property real   _margin:            ScreenTools.defaultFontPixelWidth / 2
+    property real   _idItemHeight:      ScreenTools.defaultFontPixelHeight * 3
     property real   _widgetHeight:      ScreenTools.defaultFontPixelHeight * 4
     property color  _textColor:         "white" //"black"
     property real   _rectOpacity:       0.8
@@ -110,7 +111,7 @@ Item {
         id:                 missionItemEditorListView
         anchors.left:       parent.left
         anchors.right:      parent.right
-        anchors.topMargin:  _margin
+        //anchors.topMargin:  _margin
         anchors.top:        mvCommands.visible ? mvCommands.bottom : parent.top
         anchors.bottom:     parent.bottom
         spacing:            _margin * 0.8
@@ -171,20 +172,52 @@ Item {
                     height: _perHeight
                     spacing: _margin * 2
 
+                    Row {
+                        id:                     _idRow
+                        height:                 _idItemHeight
+                        //spacing:                _margin
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Item {
+                            width:                  height
+                            height:                 parent.height * 0.8
+                            anchors.verticalCenter: parent.verticalCenter
+                            QGCColoredImage {
+                                color:              "white"
+                                source:             "/InstrumentValueIcons/credit-card.svg"
+                                height:             parent.height * 0.6
+                                width:              height
+                                anchors.centerIn:   parent
+                            }
+                        }
+
+                        QGCLabel {
+                            id:                 _vehicleIdLabel
+                            //width:              ScreenTools.defaultFontPixelWidth * 10
+                            text:               "ID: " + _vehicle.id
+                            font.pointSize:     ScreenTools.defaultFontPointSize * 1.5
+                            font.bold:          true
+                            color:              _valueColor
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    /*
                     QGCLabel {
                         id:                 _vehicleIdLabel
-                        width:              ScreenTools.defaultFontPixelWidth * 8
-                        text:               "ID:" + _vehicle.id
+                        width:              ScreenTools.defaultFontPixelWidth * 10
+                        text:               "ID: " + _vehicle.id
                         font.pointSize:     ScreenTools.defaultFontPointSize * 1.5
                         font.bold:          true
                         color:              _valueColor
                         anchors.verticalCenter: parent.verticalCenter
                     }
+                    */
 
                     // 设备位置（经纬度） + 设备电池电量
                     Row {
                         height:             ScreenTools.defaultFontPixelHeight * 2
-                        width:              parent.width - _vehicleIdLabel.width - parent.spacing
+                        width:              parent.width - _idRow.width - parent.spacing
                         spacing:            _margin
                         anchors.verticalCenter: parent.verticalCenter
 

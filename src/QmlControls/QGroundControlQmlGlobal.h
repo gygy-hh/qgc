@@ -57,6 +57,14 @@ public:
     };
     Q_ENUM(AltMode)
 
+    // 自定义UDP数据解析
+    Q_INVOKABLE void startUdpListener();
+    QUdpSocket* _custom_udpSocket = nullptr;
+    QByteArray _customBuffer;
+    void receiveUdpBytes(QByteArray b);
+    // 模拟UDP数据更新Qml界面
+    Q_INVOKABLE void udpDataEmulate(int senderId, double latitude, double longitude, float pitchDeg, float rollDeg, float yawDeg, float airSpeed, float groundSpeed, bool idValid);
+
     Q_PROPERTY(QString              appName                 READ    appName                 CONSTANT)
     Q_PROPERTY(LinkManager*         linkManager             READ    linkManager             CONSTANT)
     Q_PROPERTY(MultiVehicleManager* multiVehicleManager     READ    multiVehicleManager     CONSTANT)
@@ -234,6 +242,18 @@ public:
     virtual void setToolbox(QGCToolbox* toolbox);
 
 signals:
+    void udpDataReceived(
+        int senderId,
+        float pitchDeg,
+        float rollDeg,
+        float yawDeg,
+        double latitude,
+        double longitude,
+        int altitude,
+        float airSpeed,
+        float groundSpeed,
+        bool idValid   // 空速 地速 校验标志
+        );
     void isMultiplexingEnabledChanged   (bool enabled);
     void isVersionCheckEnabledChanged   (bool enabled);
     void mavlinkSystemIDChanged         (int id);
