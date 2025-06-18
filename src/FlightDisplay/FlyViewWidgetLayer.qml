@@ -127,7 +127,7 @@ Item {
         id:                 _multiList
         anchors.margins:    _toolsMargin
         anchors.top:        parent.top
-        height:             parent.height * 0.6
+        height:             parent.height * (_multiUdpList.visible ? 0.6 : 1)
         anchors.right:      parent.right
         width:              ScreenTools.defaultFontPixelWidth * 50
         visible:            globals.activeVehicle
@@ -145,7 +145,7 @@ Item {
         anchors.margins:    _toolsMargin
         width:              _multiList.width
         height:             parent.height * 0.4
-        visible:            true
+        visible:            false
     }
 
     GuidedActionConfirm {

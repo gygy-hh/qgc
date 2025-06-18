@@ -148,7 +148,8 @@ Item {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "#1a5fb4" }  // 更深的起始蓝
-                GradientStop { position: 1.0; color: "#00d2ff" }  // 降低饱和度
+               // GradientStop { position: 0.6; color: "#1E90FF" }  // 更深的起始蓝
+                GradientStop { position: 1.0; color: "#0F69AF" }  // 降低饱和度
              /*
                 // 绿色
                 GradientStop { position: 0.0; color: "#0d8050" }
@@ -191,14 +192,22 @@ Item {
                             }
                         }
 
-                        QGCLabel {
-                            id:                 _vehicleIdLabel
-                            //width:              ScreenTools.defaultFontPixelWidth * 10
-                            text:               "ID: " + _vehicle.id
-                            font.pointSize:     ScreenTools.defaultFontPointSize * 1.5
-                            font.bold:          true
-                            color:              _valueColor
-                            anchors.verticalCenter: parent.verticalCenter
+                        // 设备ID
+                        Rectangle {
+                            width:                          _vehicleIdLabel.width + _margin * 3
+                            height:                         _vehicleIdLabel.height + _margin * 1.5
+                            color:                          "#ff8800"
+                            radius:                         _margin
+                            anchors.verticalCenter:         parent.verticalCenter
+
+                            QGCLabel {
+                                id:                         _vehicleIdLabel
+                                text:                       _vehicle.id // "ID: " + _vehicle.id
+                                anchors.centerIn:           parent
+                                color:                      "white"
+                                font.bold:                  true
+                                font.family:                ScreenTools.demiboldFontFamily
+                            }
                         }
                     }
 
@@ -301,7 +310,7 @@ Item {
                         id: infoGrid
                         //anchors.fill: parent
                         spacing: _margin * 1.5
-                        width: parent.width * 0.7
+                        width: parent.width * 0.75
 
                         property int itemWidth:  ScreenTools.defaultFontPixelWidth * 10   // 每个方块的基础宽度
 /*
@@ -384,25 +393,29 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    Item {
                         height: parent.height
                         width: parent.width - infoGrid.width
                         anchors.right: parent.right
-                        color: "transparent"
 
-                        /*
-                        QGCCompassWidget {
-                            size:       _widgetHeight
-                            usedByMultipleVehicleList: true
-                            vehicle:    _vehicle
+                        Column {
+                            spacing: 2
                             anchors.centerIn: parent
-                        }
-                        */
+                            height: parent.height
 
-                        QGCAttitudeWidget {
-                            size:       parent.width
-                            vehicle:    _vehicle
-                            anchors.centerIn: parent
+                            QGCCompassWidget {
+                                size:       (parent.height - parent.spacing) / 2
+                                usedByMultipleVehicleList: true
+                                vehicle:    _vehicle
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                //anchors.centerIn: parent
+                            }
+
+                            QGCAttitudeWidget {
+                                size:      (parent.height - parent.spacing) / 2
+                                vehicle:    _vehicle
+                                anchors.horizontalCenter: parent.horizontalCenter
+                            }
                         }
                     }
                 }
@@ -416,7 +429,7 @@ Item {
     } // QGCListView
 
     property real _perHeight: ScreenTools.defaultFontPixelHeight * 2.5
-    property color _nameColor: "#e0e0e0"
+    property color _nameColor: "#f0f0f0"
     property color _valueColor: "#ffffff"
     component InfoItem: Column {
         property string label
@@ -429,6 +442,7 @@ Item {
             text:           label
             font.pointSize: ScreenTools.defaultFontPointSize * 0.9
             color:          _nameColor
+            font.bold:      true
             //style:          Text.Outline
             //styleColor:     _labelBorderColor
         }

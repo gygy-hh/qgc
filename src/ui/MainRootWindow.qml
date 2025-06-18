@@ -368,6 +368,7 @@ ApplicationWindow {
                         width:                  innerLayout.width
                         spacing:                0
                         Layout.alignment:       Qt.AlignHCenter
+                        visible:                false
 
                         QGCLabel {
                             id:                     versionLabel

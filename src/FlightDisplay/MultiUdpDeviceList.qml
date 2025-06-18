@@ -45,6 +45,17 @@ Item {
     }
     */
 
+    property int modelCount: vehicleModel.count
+    onModelCountChanged: {
+        if(modelCount > 0) {
+            console.log(" -------------- 发现UDP设备 -------------- ")
+            root.visible = true
+        } else {
+            console.log(" -------------- 所有UDP设备已断开 -------------- ")
+            root.visible = false
+        }
+    }
+
     ListModel {
         id: vehicleModel
     }
