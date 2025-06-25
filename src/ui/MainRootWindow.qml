@@ -309,8 +309,8 @@ ApplicationWindow {
             property real _margins:             ScreenTools.defaultFontPixelWidth
 
             ColumnLayout {
-                width:  innerLayout.width + (toolSelectDialog._margins * 2)
-                height: innerLayout.height + (toolSelectDialog._margins * 2)
+                width:  innerLayout.width + (toolSelectDialog._margins * 4)
+                height: innerLayout.height + (toolSelectDialog._margins * 4)
 
                 ColumnLayout {
                     id:             innerLayout
@@ -743,5 +743,26 @@ ApplicationWindow {
                 source = ""
             }
         }
+    }
+
+    function getCustomIcon(type, vtolInFwdFlight) {
+        // 旋翼
+        if(type === 2) {
+            return "/InstrumentValueIcons/credit-card.svg"
+        }
+
+        // 垂起固定翼(根据模式判断具体哪个机型)
+        if(type === 1) {
+            // 垂起固定翼模式
+            if(vtolInFwdFlight) {
+                return "/InstrumentValueIcons/clipboard.svg"
+            }
+            // 垂起旋翼模式
+            else {
+                return "/InstrumentValueIcons/mouse.svg"
+            }
+        }
+
+        return "/InstrumentValueIcons/credit-card.svg"
     }
 }

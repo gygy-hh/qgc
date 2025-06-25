@@ -33,6 +33,9 @@ Item {
     property color _bgColor: Qt.rgba(0, 0, 0, 0.8)//"#cc262626"
     property color _labelBorderColor:  "#80000000"  // 半透明黑色描边
 
+    // MAV_TYPE_QUADROTOR=2
+    // MAV_TYPE_VTOL_FIXEDROTOR=22,
+
     QGCPalette { id: qgcPal }
 
     // 控制所有设备命名（解锁/上锁、开始任务、暂停任务）
@@ -185,7 +188,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             QGCColoredImage {
                                 color:              "white"
-                                source:             "/InstrumentValueIcons/credit-card.svg"
+                                //source:             "/InstrumentValueIcons/credit-card.svg"
+                                source:             getCustomIcon(_vehicle.vehicleTypeValue, _vehicle.vtolInFwdFlight)
                                 height:             parent.height * 0.6
                                 width:              height
                                 anchors.centerIn:   parent
@@ -194,7 +198,7 @@ Item {
 
                         // 设备ID
                         Rectangle {
-                            width:                          _vehicleIdLabel.width + _margin * 3
+                            width:                          _vehicleIdLabel.width + _margin * 5
                             height:                         _vehicleIdLabel.height + _margin * 1.5
                             color:                          "#ff8800"
                             radius:                         _margin

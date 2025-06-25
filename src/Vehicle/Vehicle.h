@@ -162,6 +162,8 @@ public:
     // ********************* 自定义接口 *********************
     Q_PROPERTY(Fact* flightTime         READ flightTime         CONSTANT)
     Fact* flightTime                        () { return &_flightTimeFact; }
+    Q_PROPERTY(int              vehicleTypeValue           READ vehicleTypeValue                                              NOTIFY vehicleTypeChanged)
+    int vehicleTypeValue();
 
     Q_PROPERTY(int                  id                          READ id                                                             CONSTANT)
     Q_PROPERTY(AutoPilotPlugin*     autopilot                   MEMBER _autopilotPlugin                                             CONSTANT)

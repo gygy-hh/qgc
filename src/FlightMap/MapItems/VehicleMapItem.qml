@@ -34,7 +34,7 @@ MapQuickItem {
     visible:        coordinate.isValid
 
     property var    _activeVehicle: QGroundControl.multiVehicleManager.activeVehicle
-    property bool   _adsbVehicle:   vehicle ? false : true
+    property bool   _adsbVehicle:   false //vehicle ? false : true
     property var    _map:           map
     property bool   _multiVehicle:  QGroundControl.multiVehicleManager.vehicles.count > 1
 
@@ -106,6 +106,7 @@ MapQuickItem {
             }
         }
 
+        /*
         Rectangle {
             id:                 vehicleShadow
             anchors.fill:       vehicleIcon
@@ -123,13 +124,17 @@ MapQuickItem {
             color:              Qt.rgba(0.94,0.91,0,0.5)
             source:             vehicleShadow
         }
-        Image {
+        */
+        QGCColoredImage {
             id:                 vehicleIcon
-            source:             _adsbVehicle ? (alert ? "/qmlimages/AlertAircraft.svg" : "/qmlimages/AwarenessAircraft.svg") : vehicle.vehicleImageOpaque
+           // source:             _adsbVehicle ? (alert ? "/qmlimages/AlertAircraft.svg" : "/qmlimages/AwarenessAircraft.svg") : vehicle.vehicleImageOpaque
+            source:             vehicle && vehicle.vehicleTypeValue ? getCustomIcon(vehicle.vehicleTypeValue, vehicle.vtolInFwdFlight) : ""
             mipmap:             true
             width:              _root.size
+            height:             width
             sourceSize.width:   _root.size
             fillMode:           Image.PreserveAspectFit
+            color:              "white"
             transform: Rotation {
                 origin.x:       vehicleIcon.width  / 2
                 origin.y:       vehicleIcon.height / 2
@@ -148,7 +153,7 @@ MapQuickItem {
             property string vehicleLabelText: visible ?
                                                   (_adsbVehicle ?
                                                        QGroundControl.unitsConversion.metersToAppSettingsHorizontalDistanceUnits(altitude).toFixed(0) + " " + QGroundControl.unitsConversion.appSettingsHorizontalDistanceUnitsString + "\n" + callsign :
-                                                       (_multiVehicle ? qsTr("Vehicle %1").arg(vehicle.id) : "")) :
+                                                       (_multiVehicle ? qsTr("Vehicle %1").arg(vehicle && vehicle.id ? vehicle.id : "") : "")) :
                                                   ""
 
         }

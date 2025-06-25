@@ -18,6 +18,9 @@ QGCAttitudeWidget           1.0 QGCAttitudeWidget.qml
 QGCCompassWidget            1.0 QGCCompassWidget.qml
 QGCPitchIndicator           1.0 QGCPitchIndicator.qml
 
+CusCompassWidget        1.0 CusCompassWidget.qml
+CusAttitudeWidget       1.0 CusAttitudeWidget.qml
+
 # Map items
 CameraTriggerIndicator      1.0 CameraTriggerIndicator.qml
 CustomMapItems              1.0 CustomMapItems.qml

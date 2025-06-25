@@ -204,14 +204,22 @@ Item {
                             }
                         }
 
-                        QGCLabel {
-                            id:                 _vehicleIdLabel
-                            //width:              ScreenTools.defaultFontPixelWidth * 10
-                            text:               "ID: " + (model.senderId !== undefined ? model.senderId : "--.--")
-                            font.pointSize:     ScreenTools.defaultFontPointSize * 1.5
-                            font.bold:          true
-                            color:              _valueColor
-                            anchors.verticalCenter: parent.verticalCenter
+                        // 设备ID
+                        Rectangle {
+                            width:                          _vehicleIdLabel.width + _margin * 5
+                            height:                         _vehicleIdLabel.height + _margin * 1.5
+                            color:                          "#ff8800"
+                            radius:                         _margin
+                            anchors.verticalCenter:         parent.verticalCenter
+
+                            QGCLabel {
+                                id:                         _vehicleIdLabel
+                                text:                       (model.senderId !== undefined ? model.senderId : "--.--")
+                                anchors.centerIn:           parent
+                                color:                      "white"
+                                font.bold:                  true
+                                font.family:                ScreenTools.demiboldFontFamily
+                            }
                         }
                     }
 
@@ -257,6 +265,28 @@ Item {
                         Item {
                             height:             parent.height
                             width:              parent.width - _positionItem.width - parent.spacing
+
+                            // 自定义仪表盘
+                            Column {
+                                spacing: 2
+                                //anchors.centerIn: parent
+                                height: _column.height
+                                anchors.horizontalCenter: parent.horizontalCenter
+
+                                CusCompassWidget {
+                                    size:       (parent.height - parent.spacing) / 2
+                                    headingValue:    model.yaw.toFixed(1)
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
+
+                                CusAttitudeWidget {
+                                    size:      (parent.height - parent.spacing) / 2
+                                    headingValue:   model.yaw.toFixed(1)
+                                    rollValue:      model.roll.toFixed(1)
+                                    pitchValue:     model.pitch.toFixed(1)
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
+                            }
                         }
                     }
                 }
@@ -271,7 +301,7 @@ Item {
                         id: infoGrid
                         //anchors.fill: parent
                         spacing: _margin * 1.5
-                        width: parent.width
+                        width: parent.width  * 0.75
 
                         property int itemWidth:  ScreenTools.defaultFontPixelWidth * 8  // 每个方块的基础宽度
 
@@ -305,6 +335,12 @@ Item {
                             width: infoGrid.itemWidth
                         }
                     }
+
+                    Item {
+                        height: parent.height
+                        width: parent.width - infoGrid.width
+                        anchors.right: parent.right
+                    }
                 }
 
                 Item {
@@ -316,7 +352,7 @@ Item {
     } // QGCListView
 
     property real _perHeight: ScreenTools.defaultFontPixelHeight * 2.5
-    property color _nameColor: "#e0e0e0"
+    property color _nameColor: "#f0f0f0"
     property color _valueColor: "#ffffff"
     component InfoItem: Column {
         property string label
@@ -329,6 +365,7 @@ Item {
             text:           label
             font.pointSize: ScreenTools.defaultFontPointSize * 0.9
             color:          _nameColor
+            font.bold:      true
             //style:          Text.Outline
             //styleColor:     _labelBorderColor
         }

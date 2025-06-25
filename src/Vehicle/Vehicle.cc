@@ -593,6 +593,10 @@ QString Vehicle::firmwareTypeString() const
     }
 }
 
+int Vehicle::vehicleTypeValue()
+{
+    return _vehicleType;
+}
 QString Vehicle::vehicleTypeString() const
 {
     if (airship()) {
