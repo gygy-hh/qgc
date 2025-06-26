@@ -128,7 +128,13 @@ Item {
         delegate: Rectangle {
             height: _column.height + _margin * 2
             width:  parent.width
-            color: _bgColor //"#3C4650"
+            color:   _getBgColor(_vehicle.vehicleTypeValue) //"#3C4650"
+            function _getBgColor(vehicleTypeValue) {
+                if(vehicleTypeValue == 2) return "#1a5fb4"
+                if(vehicleTypeValue == 22) return "#26a269"
+                return "#1a5fb4"
+            }
+
             radius: _margin
 
             // index 0 = QGroundControl.multiVehicleManager.vehicles.get(0)
@@ -148,21 +154,21 @@ Item {
             }
 
             // 渐变背景
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#1a5fb4" }  // 更深的起始蓝
-               // GradientStop { position: 0.6; color: "#1E90FF" }  // 更深的起始蓝
-                GradientStop { position: 1.0; color: "#0F69AF" }  // 降低饱和度
-             /*
-                // 绿色
-                GradientStop { position: 0.0; color: "#0d8050" }
-                GradientStop { position: 1.0; color: "#26a269" }
+//            gradient: Gradient {
+//                orientation: Gradient.Horizontal
+//                GradientStop { position: 0.0; color: "#1a5fb4" }  // 更深的起始蓝
+//               // GradientStop { position: 0.6; color: "#1E90FF" }  // 更深的起始蓝
+//                GradientStop { position: 1.0; color: "#0F69AF" }  // 降低饱和度
+//             /*
+//                // 绿色
+//                GradientStop { position: 0.0; color: "#0d8050" }
+//                GradientStop { position: 1.0; color: "#26a269" }
 
-                // 橙色
-                GradientStop { position: 0.0; color: "#f46b45" }
-                GradientStop { position: 1.0; color: "#eea849" }
-                */
-            }
+//                // 橙色
+//                GradientStop { position: 0.0; color: "#f46b45" }
+//                GradientStop { position: 1.0; color: "#eea849" }
+//                */
+//            }
 
             Column {
                 id:                 _column

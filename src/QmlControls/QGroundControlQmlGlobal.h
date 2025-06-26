@@ -241,6 +241,11 @@ public:
     // Overrides from QGCTool
     virtual void setToolbox(QGCToolbox* toolbox);
 
+    // 替换原来的 QGeoCoordinate _lastPoint;
+    QMap<int, QGeoCoordinate> _lastPointMap;
+    static constexpr double _distanceTolerance = 1;
+    void positionChanged(int id, QGeoCoordinate coordinate);
+
 signals:
     void udpDataReceived(
         int senderId,
@@ -254,6 +259,9 @@ signals:
         float groundSpeed,
         bool idValid   // 空速 地速 校验标志
         );
+    void customCoordinateChanged(int senderId, QGeoCoordinate coordinate, float heading);
+    void customPointChanged(int senderId, QGeoCoordinate coordinate);
+
     void isMultiplexingEnabledChanged   (bool enabled);
     void isVersionCheckEnabledChanged   (bool enabled);
     void mavlinkSystemIDChanged         (int id);

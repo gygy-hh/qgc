@@ -33,19 +33,19 @@ Item {
             let t = Date.now() / 1000
 
             // 模拟 senderId 7
-            QGroundControl.udpDataEmulate(7, 27.77 + Math.sin(t) * 0.01, 113.20 + Math.cos(t) * 0.01,
+            QGroundControl.udpDataEmulate(7, 27.77, 113.20,
                                            10 + Math.sin(t) * 5, -15 + Math.cos(t) * 3, 45 + Math.sin(t),
                                            12.3, 15.7, true)
 
             // 模拟 senderId 8（偶尔发错）
             let valid = Math.random() > 0.2
-            QGroundControl.udpDataEmulate(8, 27.78 + Math.sin(t + 1) * 0.01, 113.21 + Math.cos(t + 1) * 0.01,
+            QGroundControl.udpDataEmulate(8, 27.79, 113.23,
                                            5, -5, 60, valid ? 20.1 : -1e30, valid ? 25.5 : -1e30, valid)
         }
     }
     */
 
-    property int modelCount: vehicleModel.count
+    property int modelCount: customDeviceModel.count
     onModelCountChanged: {
         if(modelCount > 0) {
             console.log(" -------------- 发现UDP设备 -------------- ")
@@ -57,12 +57,16 @@ Item {
     }
 
     ListModel {
-        id: vehicleModel
+        id: customDeviceModel
+        Component.onCompleted: {
+            globals.udpDeviceModelObject = this
+        }
     }
 
     Connections {
         target: QGroundControl
         onUdpDataReceived: {
+            /*
             if (!idValid) {
                 console.warn("注意：17~20序号 [0x24 0x51 0x59 0x4A]) 校验未通过");
             }
@@ -77,6 +81,7 @@ Item {
                         "Alt:", altitude.toFixed(3),
                         "AirSpeed:", idValid ? airSpeed.toFixed(3) : "NAN",
                         "GroundSpeed:", idValid ? groundSpeed.toFixed(3) : "NAN")
+            */
 
             // 初始化设备缓存（如果没有）
             if (!lastValidMap.hasOwnProperty(senderId)) {
@@ -115,17 +120,17 @@ Item {
 
             // 更新 ListModel
             let index = -1
-            for (let i = 0; i < vehicleModel.count; i++) {
-                if (vehicleModel.get(i).senderId === senderId) {
+            for (let i = 0; i < customDeviceModel.count; i++) {
+                if (customDeviceModel.get(i).senderId === senderId) {
                     index = i
                     break
                 }
             }
 
             if (index >= 0) {
-                vehicleModel.set(index, newData)
+                customDeviceModel.set(index, newData)
             } else {
-                vehicleModel.append(newData)
+                customDeviceModel.append(newData)
             }
         }
     }
@@ -138,7 +143,7 @@ Item {
         anchors.bottom:     parent.bottom
         spacing:            _margin * 0.8
         orientation:        ListView.Vertical
-        model:              vehicleModel            // >> UDP 设备队列
+        model:              customDeviceModel            // >> UDP 设备队列
         cacheBuffer:        _cacheBuffer < 0 ? 0 : _cacheBuffer
         clip:               true
 

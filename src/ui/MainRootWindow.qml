@@ -96,6 +96,8 @@ ApplicationWindow {
 
         // Property to manage RemoteID quick acces to settings page
         property bool               commingFromRIDIndicator:        false
+
+        property var udpDeviceModelObject: null
     }
 
     /* 根据设备id分配颜色 */
@@ -746,13 +748,14 @@ ApplicationWindow {
     }
 
     function getCustomIcon(type, vtolInFwdFlight) {
+        console.log("getCustomIcon type:", type, " vtolInFwdFlight:", vtolInFwdFlight)
         // 旋翼
         if(type === 2) {
             return "/InstrumentValueIcons/credit-card.svg"
         }
 
         // 垂起固定翼(根据模式判断具体哪个机型)
-        if(type === 1) {
+        if(type === 22) {
             // 垂起固定翼模式
             if(vtolInFwdFlight) {
                 return "/InstrumentValueIcons/clipboard.svg"

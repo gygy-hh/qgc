@@ -33,3 +33,4 @@ PolygonEditor               1.0 PolygonEditor.qml
 ProximityRadarMapView       1.0 ProximityRadarMapView.qml
 SplitIndicator              1.0 SplitIndicator.qml
 VehicleMapItem              1.0 VehicleMapItem.qml
+UdpDeviceMapItem              1.0 UdpDeviceMapItem.qml

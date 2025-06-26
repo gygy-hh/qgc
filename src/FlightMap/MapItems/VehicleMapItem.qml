@@ -128,7 +128,7 @@ MapQuickItem {
         QGCColoredImage {
             id:                 vehicleIcon
            // source:             _adsbVehicle ? (alert ? "/qmlimages/AlertAircraft.svg" : "/qmlimages/AwarenessAircraft.svg") : vehicle.vehicleImageOpaque
-            source:             vehicle && vehicle.vehicleTypeValue ? getCustomIcon(vehicle.vehicleTypeValue, vehicle.vtolInFwdFlight) : ""
+            source:             vehicle && vehicle.vehicleTypeValue ? mainWindow.getCustomIcon(vehicle.vehicleTypeValue, vehicle.vtolInFwdFlight) : ""
             mipmap:             true
             width:              _root.size
             height:             width

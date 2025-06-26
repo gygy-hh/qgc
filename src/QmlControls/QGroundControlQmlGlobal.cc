@@ -176,9 +176,8 @@ void QGroundControlQmlGlobal::startUdpListener()
             && !iface.flags().testFlag(QNetworkInterface::IsLoopBack)) {
 
             bool ok = _custom_udpSocket->joinMulticastGroup(groupAddress, iface);
-            // qDebug() << "加入多播组 iface:" << iface.humanReadableName()
-            //          << iface.addressEntries()
-            //          << "状态:" << (ok ? "成功" : "失败");
+             qDebug() << "加入多播组 iface:" << iface.humanReadableName()
+                      << "状态:" << (ok ? "成功" : "失败");
         }
     }
 
@@ -293,10 +292,36 @@ Q_INVOKABLE void QGroundControlQmlGlobal::udpDataEmulate(int senderId,
                                                          float groundSpeed,
                                                          bool idValid)
 {
+    static int _yawDeg = 0;
+    _yawDeg++;
+    if(_yawDeg >= 360) {
+        _yawDeg = 0;
+    }
+
+    // --- 每次偏移 1~5 米 ---
+    double latMetersOffset = (qrand() % 10 - 5); // [-5, +5] 米
+    double lonMetersOffset = (qrand() % 10 - 5);
+
+    // 地球纬度/经度单位换算
+    double latOffset = latMetersOffset / 111000.0;
+    double lonOffset = lonMetersOffset / (111000.0 * std::cos(latitude * M_PI / 180.0));
+
+    latitude += latOffset;
+    longitude += lonOffset;
+
     int altitude = static_cast<int>(100 + std::sin(QDateTime::currentMSecsSinceEpoch() / 1000.0) * 5); // 模拟高度
-    emit udpDataReceived(senderId, pitchDeg, rollDeg, yawDeg,
+    emit udpDataReceived(senderId, pitchDeg, rollDeg, _yawDeg,
                          latitude, longitude, altitude,
                          airSpeed, groundSpeed, idValid);
+
+
+
+    // ------------- 模拟更新经纬度与轨迹 -------------
+    QGeoCoordinate coord(latitude, longitude);
+    emit customCoordinateChanged(senderId, coord, _yawDeg);
+
+
+    positionChanged(senderId, coord);
 }
 
 void QGroundControlQmlGlobal::receiveUdpBytes(QByteArray b)
@@ -407,6 +432,56 @@ void QGroundControlQmlGlobal::receiveUdpBytes(QByteArray b)
 
         // 清除已处理数据
         _customBuffer.remove(0, syncIdx + kFrameLen);
+
+        // ------------- 更新经纬度与轨迹 -------------
+        QGeoCoordinate coord(pkt.latitude / 1e7, pkt.longitude / 1e7);
+
+        // 检查经纬度是否有效
+        bool isValidLat = (coord.latitude() >= -90.0 && coord.latitude() <= 90.0 && !qFuzzyIsNull(coord.latitude()));
+        bool isValidLon = (coord.longitude() >= -180.0 && coord.longitude() <= 180.0  && !qFuzzyIsNull(coord.longitude()));
+        if (isValidLat && isValidLon) {
+            float heading = pkt.yaw * 0.01f; // 假设你的 yaw 字段单位是 0.01°
+            emit customCoordinateChanged(pkt.sender_id, coord, heading);
+        } else {
+            qWarning() << " Error 巡飞设备经纬度数据异常错误 lat=" << coord.latitude() << " lon=" << coord.latitude();
+        }
+
+        // 判断与上一个经纬度距离再更新轨迹
+        positionChanged(pkt.sender_id, coord);
+    }
+}
+
+void QGroundControlQmlGlobal::positionChanged(int id, QGeoCoordinate coordinate)
+{
+    if (!coordinate.isValid()) {
+        qWarning() << " ***** [positionChanged] Invalid coordinate, ignored.";
+        return;
+    }
+
+    QGeoCoordinate _lastPoint = _lastPointMap.value(id);
+    if (_lastPoint.isValid()) {
+        double distance = _lastPoint.distanceTo(coordinate);
+        qDebug() << QString("[巡飞设备轨迹绘制] 与上一个点距离: %1 m").arg(distance, 0, 'f', 2);
+
+        constexpr double maxJumpDistance = 1000.0;
+        if (distance > maxJumpDistance) {
+            qWarning() << "[巡飞设备轨迹绘制] 坐标跳动距离太大:" << distance << "m, 丢弃";
+            return;
+        }
+
+        if (distance > _distanceTolerance) {
+            _lastPointMap[id] = coordinate;
+            //_points.append(QVariant::fromValue(coordinate));
+            emit customPointChanged(id, coordinate); // 通知前端或其他模块新增轨迹点
+        }  else {
+            qWarning() << QString("[巡飞设备轨迹绘制] 距离小于阈值 %1 m，不追加点").arg(_distanceTolerance, 0, 'f', 2);
+        }
+    } else {
+        // 首个坐标点，直接更新界面
+        qDebug()<< "[巡飞设备轨迹绘制] 第一个有效点，直接追加";
+        _lastPointMap[id] = coordinate;
+        //_points.append(QVariant::fromValue(coordinate));
+        emit customPointChanged(id, coordinate);
     }
 }
 

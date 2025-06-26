@@ -297,6 +297,131 @@ FlightMap {
         }
     }
 
+    // ------------------- 新增巡飞设备轨迹 -------------------
+    // 在顶层 Item 里定义（或作为单独 QML module 也行）
+    property var iconMap: ({})  // senderId -> array of QGeoCoordinate
+    ListModel {
+        id: iconModel
+    }
+
+
+    property var trajectoryMap: ({})  // senderId -> [QGeoCoordinate]
+    ListModel {
+        id: trailModel
+    }
+    Connections {
+        target: QGroundControl
+        // 更新图标与航向角
+        onCustomCoordinateChanged: {
+            //console.log("senderId, coordinate, heading", senderId, coordinate, heading)
+
+             // 第一次收到该设备坐标，初始化轨迹与模型
+            if (!iconMap[senderId]) {
+                iconMap[senderId] = []
+                iconModel.append({
+                    id: senderId,
+                    yaw: 0,
+                    path: [],
+                    latitude: coordinate.latitude,
+                    longitude: coordinate.longitude
+                })
+            }
+
+            for (let i = 0; i < iconModel.count; ++i) {
+                if (iconModel.get(i).id === senderId) {
+                    iconModel.setProperty(i, "id", senderId)
+                    iconModel.setProperty(i, "yaw", heading)
+                    iconModel.setProperty(i, "path", iconMap[senderId])
+                    iconModel.setProperty(i, "latitude", coordinate.latitude)
+                    iconModel.setProperty(i, "longitude", coordinate.longitude)
+                    break
+                }
+            }
+
+            _root.center = coordinate
+        }
+        // 更新轨迹
+        onCustomPointChanged: {
+            console.log("巡飞设备轨迹 ID, 坐标", senderId, coordinate)
+
+           if (!trajectoryMap[senderId]) {
+               trajectoryMap[senderId] = []
+               trailModel.append({
+                   id: senderId,
+                   path: []
+               })
+           }
+
+           // 强制创建 QGeoCoordinate 实例
+           const newPoint = QtPositioning.coordinate(coordinate.latitude, coordinate.longitude)
+           trajectoryMap[senderId].push(newPoint)
+
+           if (trajectoryMap[senderId].length > 500)
+               trajectoryMap[senderId].shift()
+
+           for (let i = 0; i < trailModel.count; ++i) {
+               if (trailModel.get(i).id === senderId) {
+                   trailModel.set(i, {
+                       id: senderId,
+                       path: trajectoryMap[senderId].slice(0)
+                   })
+
+                   // 打印验证每个点是否为 QGeoCoordinate
+//                   console.log(`[轨迹更新] senderId=${senderId}, 点数=${trajectoryMap[senderId].length}`)
+//                   trajectoryMap[senderId].forEach((pt, idx) => {
+//                       console.log(`  [${idx}]`, pt, typeof pt, pt.latitude, pt.longitude)
+//                   })
+
+                   break
+               }
+           }
+        }
+    }
+    // 巡飞轨迹
+    MapItemView {
+        model: trailModel
+        delegate: MapPolyline {
+            line.width: 3
+            line.color: "#ff8800"
+            z:          QGroundControl.zOrderTrajectoryLines
+            visible:    true
+           // path:       [QtPositioning.coordinate(27.77, 113.20), QtPositioning.coordinate(27.772, 113.202)]  // model.
+            path:       model.path
+            Component.onCompleted: {
+                console.log("[轨迹创建]", model.id, "初始路径点数:", model.path ? model.path.length : 0)
+            }
+            onPathChanged: {
+                console.log("[轨迹更新]", model.id, "当前 path 点数:", model.path.length)
+                for (let i = 0; i < model.path.length; ++i) {
+                    const pt = model.path[i]
+                    console.log(`  [${i}]`, pt.latitude, pt.longitude)
+                }
+            }
+        }
+    }
+
+    // 巡飞图标
+    property var _testCoordinate:  QtPositioning.coordinate(27.7809465, 113.2000449)
+    MapItemView {
+        model: iconModel
+        delegate: UdpDeviceMapItem {
+            labelText:      model.id
+            heading:        model.yaw
+            coordinate:     QtPositioning.coordinate(model.latitude, model.longitude)
+            //coordinate:     _testCoordinate //
+            map:            _root
+            size:           ScreenTools.defaultFontPixelHeight * 3
+            z:              QGroundControl.zOrderVehicles
+            Component.onCompleted: {
+               // console.log("[图标创建]", model.id)
+            }
+            onCoordinateChanged: {
+               // console.log("[图标更新]", model.id, "=>", model.latitude, model.longitude, model.yaw)
+            }
+        }
+    }
+    // ---------------------------------------------------------------------
+
     // Add the vehicles to the map
     MapItemView {
         model: QGroundControl.multiVehicleManager.vehicles
@@ -571,7 +696,7 @@ FlightMap {
         anchors.fill: parent
         
         onClicked: {
-            if (!globals.guidedControllerFlyView.guidedUIVisible && 
+            if (!globals.guidedControllerFlyView.guidedUIVisible &&
                 (globals.guidedControllerFlyView.showGotoLocation || globals.guidedControllerFlyView.showOrbit || globals.guidedControllerFlyView.showROI || globals.guidedControllerFlyView.showSetHome || globals.guidedControllerFlyView.showSetEstimatorOrigin)) {
                 orbitMapCircle.hide()
                 gotoLocationItem.hide()
@@ -716,7 +841,7 @@ FlightMap {
             QGCButton {
                 Layout.fillWidth:   true
                 text:               qsTr("Edit Position")
-                onClicked: {         
+                onClicked: {
                     roiEditPositionDialogComponent.createObject(mainWindow, { showSetPositionFromVehicle: false }).open()
                     popup.close()
                 }
