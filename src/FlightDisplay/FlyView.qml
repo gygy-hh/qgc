@@ -156,6 +156,9 @@ Item {
         pipMode:                !_mainWindowIsMap
         toolInsets:             customOverlay.totalToolInsets
         mapName:                "FlightDisplayView"
+        Component.onCompleted: {
+            globals.mainMapObject = this
+        }
     }
 
     FlyViewVideo {

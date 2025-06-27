@@ -2,6 +2,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import QtQuick.Dialogs 1.3
+import QtPositioning 5.15
 
 import QGroundControl               1.0
 import QGroundControl.ScreenTools   1.0
@@ -203,9 +204,17 @@ Item {
                             QGCColoredImage {
                                 color:              "white"
                                 source:             "/InstrumentValueIcons/CustomUdpDevice.svg"
-                                height:             parent.height * 0.6
+                                height:             parent.height * 0.7
                                 width:              height
                                 anchors.centerIn:   parent
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    var _coordinate = QtPositioning.coordinate(model.latitude, model.longitude)
+                                    mainWindow.locateVehicle(_coordinate)
+                                }
                             }
                         }
 
@@ -254,7 +263,7 @@ Item {
 
                             QGCLabel {
                                 id:             _coordinateLabel
-                                text: "经纬度 (" +
+                                text: "地理坐标 (" +
                                       (model.latitude !== undefined ? model.latitude.toFixed(6) : "--") + ", " +
                                       (model.longitude !== undefined ? model.longitude.toFixed(6) : "--") + ", " +
                                       (model.altitude !== undefined ? model.altitude : "--") + ")"

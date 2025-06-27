@@ -300,15 +300,8 @@ FlightMap {
     // ------------------- 新增巡飞设备轨迹 -------------------
     // 在顶层 Item 里定义（或作为单独 QML module 也行）
     property var iconMap: ({})  // senderId -> array of QGeoCoordinate
-    ListModel {
-        id: iconModel
-    }
+    ListModel { id: iconModel }
 
-
-    property var trajectoryMap: ({})  // senderId -> [QGeoCoordinate]
-    ListModel {
-        id: trailModel
-    }
     Connections {
         target: QGroundControl
         // 更新图标与航向角
@@ -338,63 +331,63 @@ FlightMap {
                 }
             }
 
-            _root.center = coordinate
+            // 测试定位到UDP设备
+            //_root.center = coordinate
         }
         // 更新轨迹
         onCustomPointChanged: {
-            console.log("巡飞设备轨迹 ID, 坐标", senderId, coordinate)
+           console.log("巡飞设备轨迹 ID, 坐标", senderId, coordinate)
+            // 检查 senderId 是否已存在于 customDevice_id_list
+            var exists = false
+            for (var i = 0; i < customDevice_id_list.length; ++i) {
+                if (customDevice_id_list[i] === senderId) {
+                    exists = true
+                    break
+                }
+            }
 
-           if (!trajectoryMap[senderId]) {
-               trajectoryMap[senderId] = []
-               trailModel.append({
-                   id: senderId,
-                   path: []
-               })
-           }
+            // 如果不存在，则添加到数组
+            if (!exists) {
+                customDevice_id_list.push(senderId)
+                // 需要手动触发数组更新（因为直接修改JS数组不会自动触发QML属性绑定）
+                customDevice_id_list = customDevice_id_list.slice()
+            }
 
-           // 强制创建 QGeoCoordinate 实例
-           const newPoint = QtPositioning.coordinate(coordinate.latitude, coordinate.longitude)
-           trajectoryMap[senderId].push(newPoint)
-
-           if (trajectoryMap[senderId].length > 500)
-               trajectoryMap[senderId].shift()
-
-           for (let i = 0; i < trailModel.count; ++i) {
-               if (trailModel.get(i).id === senderId) {
-                   trailModel.set(i, {
-                       id: senderId,
-                       path: trajectoryMap[senderId].slice(0)
-                   })
-
-                   // 打印验证每个点是否为 QGeoCoordinate
-//                   console.log(`[轨迹更新] senderId=${senderId}, 点数=${trajectoryMap[senderId].length}`)
-//                   trajectoryMap[senderId].forEach((pt, idx) => {
-//                       console.log(`  [${idx}]`, pt, typeof pt, pt.latitude, pt.longitude)
-//                   })
-
-                   break
-               }
-           }
+            udpDevicePointAdded(senderId, coordinate)
         }
     }
-    // 巡飞轨迹
+
+    // 巡飞设备轨迹更新信号
+    signal udpDevicePointAdded(var idx, var coordinate)
+    signal udpDevicePointsCleared(var idx)
+    property var customDevice_id_list: [ ]
+    // 巡飞设备轨迹
     MapItemView {
-        model: trailModel
+        model: customDevice_id_list
         delegate: MapPolyline {
+            id:         udpDeviceTrajectoryPolyline
             line.width: 3
-            line.color: "#ff8800"
+            line.color: Qt.rgba(Math.random(), Math.random(), Math.random(), 1)
             z:          QGroundControl.zOrderTrajectoryLines
             visible:    true
-           // path:       [QtPositioning.coordinate(27.77, 113.20), QtPositioning.coordinate(27.772, 113.202)]  // model.
-            path:       model.path
-            Component.onCompleted: {
-                console.log("[轨迹创建]", model.id, "初始路径点数:", model.path ? model.path.length : 0)
-            }
-            onPathChanged: {
-                console.log("[轨迹更新]", model.id, "当前 path 点数:", model.path.length)
-                for (let i = 0; i < model.path.length; ++i) {
-                    const pt = model.path[i]
-                    console.log(`  [${i}]`, pt.latitude, pt.longitude)
+            property int deviceId: modelData
+            Connections {
+                target:                 _root
+                onUdpDevicePointAdded: {
+                    console.log("更新巡飞设备轨迹 Id=", udpDeviceTrajectoryPolyline.deviceId)
+
+                    if(udpDeviceTrajectoryPolyline.deviceId === idx)
+                        udpDeviceTrajectoryPolyline.addCoordinate(coordinate)
+                }
+                onUdpDevicePointsCleared: {
+                    console.log("清空所有巡飞设备轨迹", idx)
+                    // 清空所有巡飞设备轨迹
+                    udpDeviceTrajectoryPolyline.path = []
+
+                    // 预留接口
+                    if(udpDeviceTrajectoryPolyline.deviceId === idx) {
+                        console.log("清空指定i 巡飞设备轨迹")
+                    }
                 }
             }
         }

@@ -98,6 +98,8 @@ ApplicationWindow {
         property bool               commingFromRIDIndicator:        false
 
         property var udpDeviceModelObject: null
+
+        property var mainMapObject: null
     }
 
     /* 根据设备id分配颜色 */
@@ -111,6 +113,13 @@ ApplicationWindow {
         var hue = (id * goldenAngle) % 360;
 
         return Qt.hsla(hue / 360.0, 1.0, 0.6, 1.0);
+    }
+
+    /* 定位指定坐标在地图的位置 */
+    function locateVehicle(coordinate) {
+        console.log("当前地图层级=", globals.mainMapObject.zoomLevel)
+        globals.mainMapObject.zoomLevel = 16
+        globals.mainMapObject.center = coordinate
     }
 
     /// Default color palette used throughout the UI

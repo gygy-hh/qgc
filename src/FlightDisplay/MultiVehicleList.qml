@@ -11,6 +11,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import QtQuick.Dialogs 1.3
+import QtPositioning 5.15
 
 import QGroundControl               1.0
 import QGroundControl.ScreenTools   1.0
@@ -200,6 +201,13 @@ Item {
                                 width:              height
                                 anchors.centerIn:   parent
                             }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    mainWindow.locateVehicle(_vehicle.coordinate)
+                                }
+                            }
                         }
 
                         // 设备ID
@@ -247,7 +255,7 @@ Item {
 
                             QGCLabel {
                                 id:             _coordinateLabel
-                                text:           "全局 " + "(" + _vehicle.coordinate.latitude.toFixed(6)
+                                text:           "地理坐标 " + "(" + _vehicle.coordinate.latitude.toFixed(6)
                                                 + ", "  + _vehicle.coordinate.longitude.toFixed(6)
                                                 + ", "  + _vehicle.altitudeAMSL.rawValue.toFixed(1) + ")" //"(90.1231234, 123.1231234)"
                                 color:          "white"
@@ -258,7 +266,7 @@ Item {
 
                             QGCLabel {
                                 id:             _positionLabel2
-                                text:           "局部 " + "(" + _vehicle.localPosition.x.value.toFixed(4)
+                                text:           "机体坐标 " + "(" + _vehicle.localPosition.x.value.toFixed(4)
                                                 + ", "  + _vehicle.localPosition.y.value.toFixed(4)
                                                 + ", "  + _vehicle.localPosition.z.value.toFixed(4) + ")"
                                 color:          "white"
