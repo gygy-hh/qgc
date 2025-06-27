@@ -13,6 +13,7 @@
 #include <QSettings>
 #include <QLineF>
 #include <QPointF>
+#include <QRandomGenerator>
 
 // ---------- 查询本机有效 IPv4 地址 ----------
 #include <QHostAddress>
@@ -299,8 +300,8 @@ Q_INVOKABLE void QGroundControlQmlGlobal::udpDataEmulate(int senderId,
     }
 
     // --- 每次偏移 1~5 米 ---
-    double latMetersOffset = (qrand() % 10 - 5); // [-5, +5] 米
-    double lonMetersOffset = (qrand() % 10 - 5);
+    double latMetersOffset = QRandomGenerator::global()->bounded(11) - 5; // [-5, +5] 闭区间
+    double lonMetersOffset = QRandomGenerator::global()->bounded(11) - 5;
 
     // 地球纬度/经度单位换算
     double latOffset = latMetersOffset / 111000.0;
