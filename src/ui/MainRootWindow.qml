@@ -777,4 +777,66 @@ ApplicationWindow {
 
         return "/InstrumentValueIcons/credit-card.svg"
     }
+
+    /**
+     * WGS84 (lat, lon) → Gauss–Krüger 6°带（大地2000）
+     * @param lat_deg 纬度（度）
+     * @param lon_deg 经度（度）
+     * @return { x: Number, y: Number, zone: Number }
+     */
+    function wgs84ToGauss(lat_deg, lon_deg) {
+        var pi = Math.PI
+        // 椭球参数（CGCS2000/WGS84）
+        var a  = 6378137.0
+        var f  = 1.0 / 298.257222101
+        var e2 = 2*f - f*f
+
+        // 转弧度
+        var lat = lat_deg * pi / 180.0
+        var lon = lon_deg * pi / 180.0
+
+        // 6°带带号 & 中央子午线
+        var zone     = Math.floor(lon_deg / 6.0) + 1
+        var lon0_deg = zone * 6 - 3
+        var lon0     = lon0_deg * pi / 180.0
+
+        // 辅助量
+        var sinLat = Math.sin(lat)
+        var cosLat = Math.cos(lat)
+        var N      = a / Math.sqrt(1 - e2 * sinLat * sinLat)
+        var t      = Math.tan(lat)
+        var eta2   = e2 / (1 - e2) * cosLat * cosLat
+        var l      = lon - lon0
+
+        // 子午线弧长系数
+        var A0 = 1 - e2/4 - 3*e2*e2/64 - 5*Math.pow(e2,3)/256
+        var A2 = 3/8 * (e2 + e2*e2/4 + 15*Math.pow(e2,3)/128)
+        var A4 = 15/256 * (e2*e2 + 3*Math.pow(e2,3)/4)
+        var A6 = 35*Math.pow(e2,3)/3072
+
+        // 子午线弧长
+        var S = a * (
+            A0*lat
+            - A2*Math.sin(2*lat)
+            + A4*Math.sin(4*lat)
+            - A6*Math.sin(6*lat)
+        )
+
+        // 投影计算
+        var x = S + N*t*(
+            l*l/2
+            + (5 - t*t + 9*eta2 + 4*eta2*eta2)*Math.pow(l,4)/24
+            + (61 - 58*t*t + Math.pow(t,4))*Math.pow(l,6)/720
+        )
+
+        var y = N*(
+            l
+            + (1 - t*t + eta2)*Math.pow(l,3)/6
+            + (5 - 18*t*t + Math.pow(t,4) + 14*eta2 - 58*t*t*eta2)*Math.pow(l,5)/120
+        ) + 500000  // 东偏移 500km
+
+        return { x: x, y: y, zone: zone }
+    }
+
+
 }

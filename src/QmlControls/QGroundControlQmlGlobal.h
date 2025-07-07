@@ -57,6 +57,7 @@ public:
     };
     Q_ENUM(AltMode)
 
+
     // 自定义UDP数据解析
     Q_INVOKABLE void startUdpListener();
     QUdpSocket* _custom_udpSocket = nullptr;
@@ -64,6 +65,9 @@ public:
     void receiveUdpBytes(QByteArray b);
     // 模拟UDP数据更新Qml界面
     Q_INVOKABLE void udpDataEmulate(int senderId, double latitude, double longitude, float pitchDeg, float rollDeg, float yawDeg, float airSpeed, float groundSpeed, bool idValid);
+
+    // 挂到 QML 上，只负责触发计算
+    Q_INVOKABLE void convert(double lat_deg, double lon_deg);
 
     Q_PROPERTY(QString              appName                 READ    appName                 CONSTANT)
     Q_PROPERTY(LinkManager*         linkManager             READ    linkManager             CONSTANT)
@@ -247,6 +251,10 @@ public:
     void positionChanged(int id, QGeoCoordinate coordinate);
 
 signals:
+    /// @param x 北向坐标（米）
+    /// @param y 东向坐标（米）
+    /// @param zone 带号
+    void gaussConverted(double x, double y, int zone);
     void udpDataReceived(
         int senderId,
         float pitchDeg,

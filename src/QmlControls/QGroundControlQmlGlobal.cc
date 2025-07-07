@@ -325,6 +325,58 @@ Q_INVOKABLE void QGroundControlQmlGlobal::udpDataEmulate(int senderId,
     positionChanged(senderId, coord);
 }
 
+void QGroundControlQmlGlobal::convert(double lat_deg, double lon_deg) {
+    // 常量
+    constexpr double a  = 6378137.0;
+    constexpr double f  = 1.0 / 298.257222101;
+    constexpr double e2 = 2*f - f*f;
+    const double pi    = M_PI;
+
+    // 转弧度
+    double lat = lat_deg * pi / 180.0;
+    double lon = lon_deg * pi / 180.0;
+
+    // 6°带带号 & 中央子午线
+    int zone      = static_cast<int>(std::floor(lon_deg / 6.0)) + 1;
+    double lon0   = (zone * 6.0 - 3.0) * pi / 180.0;
+
+    // 辅助量
+    double sinLat = std::sin(lat);
+    double cosLat = std::cos(lat);
+    double N      = a / std::sqrt(1 - e2 * sinLat * sinLat);
+    double t      = std::tan(lat);
+    double eta2   = e2 / (1 - e2) * cosLat * cosLat;
+    double l      = lon - lon0;
+
+    // 子午线弧长系数
+    double A0 = 1 - e2/4 - 3*e2*e2/64 - 5*std::pow(e2,3)/256;
+    double A2 = 3.0/8.0 * (e2 + e2*e2/4 + 15*std::pow(e2,3)/128);
+    double A4 = 15.0/256.0 * (e2*e2 + 3*std::pow(e2,3)/4);
+    double A6 = 35.0*std::pow(e2,3)/3072.0;
+
+    double S = a * ( A0*lat
+                    - A2*std::sin(2*lat)
+                    + A4*std::sin(4*lat)
+                    - A6*std::sin(6*lat) );
+
+    // 投影主公式
+    double x = S
+               + N * t * (
+                     l*l/2
+                     + (5 - t*t + 9*eta2 + 4*eta2*eta2)*std::pow(l,4)/24
+                     + (61 - 58*t*t + std::pow(t,4))*std::pow(l,6)/720
+                     );
+
+    double y = N * (
+                   l
+                   + (1 - t*t + eta2)*std::pow(l,3)/6
+                   + (5 - 18*t*t + std::pow(t,4) + 14*eta2 - 58*t*t*eta2)*std::pow(l,5)/120
+                   ) + 500000.0;
+
+    // 通过信号发出结果
+    emit gaussConverted(x, y, zone);
+}
+
 void QGroundControlQmlGlobal::receiveUdpBytes(QByteArray b)
 {
     _customBuffer.append(b);
@@ -336,20 +388,20 @@ void QGroundControlQmlGlobal::receiveUdpBytes(QByteArray b)
         // 1. 寻找同步头
         int syncIdx = -1;
         for (int i = 0; i <= _customBuffer.size() - 2; ++i) {
-            uint16_t val = static_cast<uint8_t>(_customBuffer[i]) << 8 |
-                           static_cast<uint8_t>(_customBuffer[i + 1]);
-            if (val == kSyncCode) {
+             uint16_t val = static_cast<uint8_t>(_customBuffer[i]) << 8 |
+                            static_cast<uint8_t>(_customBuffer[i + 1]);
+             if (val == kSyncCode) {
                 syncIdx = i;
                 break;
-            }
+             }
         }
 
         if (syncIdx < 0) {
-            _customBuffer.remove(0, _customBuffer.size() - 1);
-            return;
+             _customBuffer.remove(0, _customBuffer.size() - 1);
+             return;
         }
         if (_customBuffer.size() - syncIdx < kFrameLen)
-            return; // 数据不够一帧
+             return; // 数据不够一帧
 
         // 2. 拷贝该帧
         QByteArray oneFrame = _customBuffer.mid(syncIdx, kFrameLen);
@@ -361,11 +413,11 @@ void QGroundControlQmlGlobal::receiveUdpBytes(QByteArray b)
                            (static_cast<uint8_t>(oneFrame[127]) << 8);
 
         if (crcCalc != crcRecv) {
-            qWarning() << "[巡飞数据] CRC 校验失败"
-                       << "recv:" << QString("0x%1").arg(crcRecv, 4, 16, QLatin1Char('0'))
-                       << "calc:" << QString("0x%1").arg(crcCalc, 4, 16, QLatin1Char('0'));
-            _customBuffer.remove(0, syncIdx + kFrameLen);
-            continue;
+             qWarning() << "[巡飞数据] CRC 校验失败"
+                        << "recv:" << QString("0x%1").arg(crcRecv, 4, 16, QLatin1Char('0'))
+                        << "calc:" << QString("0x%1").arg(crcCalc, 4, 16, QLatin1Char('0'));
+             _customBuffer.remove(0, syncIdx + kFrameLen);
+             continue;
         }
 
         // 4. 解析结构体

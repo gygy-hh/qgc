@@ -255,20 +255,57 @@ Item {
 
                             QGCLabel {
                                 id:             _coordinateLabel
-                                text:           "地理坐标 " + "(" + _vehicle.coordinate.latitude.toFixed(6)
-                                                + ", "  + _vehicle.coordinate.longitude.toFixed(6)
-                                                + ", "  + _vehicle.altitudeAMSL.rawValue.toFixed(1) + ")" //"(90.1231234, 123.1231234)"
+                                text:           _getCoordinate(_showGauss)
+                                function _getCoordinate(showGauss) {
+                                    if(showGauss) {
+                                        var result = mainWindow.wgs84ToGauss(_vehicle.coordinate.latitude, _vehicle.coordinate.longitude);
+                                        return  "地理坐标 " + "(" + result.x.toFixed(2) + ", "  + result.y.toFixed(2) + ")"
+                                    } else {
+                                        return  "地理坐标 " + "(" + _vehicle.coordinate.latitude.toFixed(6)
+                                           + ", "  + _vehicle.coordinate.longitude.toFixed(6)
+                                           + ", "  + _vehicle.altitudeAMSL.rawValue.toFixed(1) + ")" //"(90.1231234, 123.1231234)"
+                                    }
+                                }
+
                                 color:          "white"
                                 anchors.left:   parent.left
                                 style:          Text.Outline
                                 styleColor:     _labelBorderColor
+
+                                property bool _showGauss: false
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: {
+                                        _coordinateLabel._showGauss = !_coordinateLabel._showGauss
+                                        //var result = mainWindow.wgs84ToGauss(_vehicle.coordinate.latitude, _vehicle.coordinate.longitude);
+                                        //var result = mainWindow.wgs84ToGauss(39.9087, 116.3975);
+                                        //console.log("X:", result.x.toFixed(2), "Y:", result.y.toFixed(2), "Zone:", result.zone);
+                                    }
+                                }
+
+                                /*
+                                Connections {
+                                    target: QGroundControl
+                                    onGaussConverted: {
+                                        console.log("X:", x.toFixed(2), "Y:", y.toFixed(2), "Zone:", zone);
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: {
+                                        QGroundControl.convert(42.252443, 112.741738);
+                                    }
+                                }
+                                */
                             }
 
                             QGCLabel {
                                 id:             _positionLabel2
                                 text:           "机体坐标 " + "(" + _vehicle.localPosition.x.value.toFixed(4)
                                                 + ", "  + _vehicle.localPosition.y.value.toFixed(4)
-                                                + ", "  + _vehicle.localPosition.z.value.toFixed(4) + ")"
+                                                + ", "  + -_vehicle.localPosition.z.value.toFixed(4) + ")"
                                 color:          "white"
                                 style:          Text.Outline
                                 styleColor:     _labelBorderColor
