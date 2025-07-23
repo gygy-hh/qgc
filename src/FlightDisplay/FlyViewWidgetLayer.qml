@@ -129,7 +129,7 @@ Item {
         anchors.top:        parent.top
         height:             parent.height * (_multiUdpList.visible ? 0.6 : 1)
         anchors.right:      parent.right
-        width:              ScreenTools.defaultFontPixelWidth * 60
+        width:              ScreenTools.defaultFontPixelWidth * 65
         visible:            globals.activeVehicle
         Component.onCompleted: {
             for(var i=0; i<2; i++)

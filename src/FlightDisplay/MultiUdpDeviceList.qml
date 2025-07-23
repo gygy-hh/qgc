@@ -24,7 +24,7 @@ Item {
 
     property var lastValidMap: ({})  // key: senderId -> { airSpeed, groundSpeed }
 
-    /*
+
     // 模拟UDP数据查看界面效果
     Timer {
         interval: 1000
@@ -35,16 +35,16 @@ Item {
 
             // 模拟 senderId 7
             QGroundControl.udpDataEmulate(7, 27.77, 113.20,
-                                           10 + Math.sin(t) * 5, -15 + Math.cos(t) * 3, 45 + Math.sin(t),
-                                           12.3, 15.7, true)
+                                          10 + Math.sin(t) * 5, -15 + Math.cos(t) * 3, 45 + Math.sin(t),
+                                          12.3, 15.7, true)
 
             // 模拟 senderId 8（偶尔发错）
             let valid = Math.random() > 0.2
             QGroundControl.udpDataEmulate(8, 27.79, 113.23,
-                                           5, -5, 60, valid ? 20.1 : -1e30, valid ? 25.5 : -1e30, valid)
+                                          5, -5, 60, valid ? 20.1 : -1e30, valid ? 25.5 : -1e30, valid)
         }
     }
-    */
+
 
     property int modelCount: customDeviceModel.count
     onModelCountChanged: {
@@ -151,9 +151,9 @@ Item {
         property real _cacheBuffer:     height * 2
 
         delegate: Rectangle {
-            height: _column.height + _margin * 2
+            height: globals.dataPanelHeight //_column.height + _margin * 2
             width:  parent.width
-            color: _bgColor //"#3C4650"
+            color: "#0d8050" //_bgColor //"#3C4650"
             radius: _margin
             Component.onCompleted: {
                 /*
@@ -165,79 +165,71 @@ Item {
                 */
             }
 
-            // 渐变背景
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                // 绿色
-                GradientStop { position: 0.0; color: "#0d8050" }
-                GradientStop { position: 1.0; color: "#26a269" }
+            // ########### 左侧数据面板 ###########
+            Item {
+                width: parent.width - _rightItem.width
+                height: parent.height
 
-                /*
-                // 橙色
-                GradientStop { position: 0.0; color: "#f46b45" }
-                GradientStop { position: 1.0; color: "#eea849" }
-                */
-            }
+                Column {
+                    id:                 _column
+                    width:              parent.width - _margin * 2
+                    spacing:            _margin * 1.5
+                    anchors.horizontalCenter:      parent.horizontalCenter
+                    //anchors.centerIn:   parent
 
-            Column {
-                id:                 _column
-                width:              parent.width - _margin * 4
-                spacing:            _margin * 1.5
-                anchors.centerIn:   parent
-
-                // ID
-                Row {
-                    width: parent.width
-                    height: _perHeight * 0.9
-                    spacing: _margin * 2
-
+                    // ID
                     Row {
-                        id:                     _idRow
-                        height:                 _idItemHeight
-                        //spacing:                _margin
-                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: _perHeight //* 0.9
+                        spacing: _margin * 2
 
-                        Item {
-                            width:                  height
-                            height:                 parent.height * 0.8
+                        Row {
+                            id:                     _idRow
+                            height:                 _idItemHeight
+                            //spacing:                _margin
                             anchors.verticalCenter: parent.verticalCenter
-                            QGCColoredImage {
-                                color:              "white"
-                                source:             "/InstrumentValueIcons/CustomUdpDevice.svg"
-                                height:             parent.height * 0.7
-                                width:              height
-                                anchors.centerIn:   parent
+
+                            Item {
+                                width:                  height
+                                height:                 parent.height * 0.8
+                                anchors.verticalCenter: parent.verticalCenter
+                                QGCColoredImage {
+                                    color:              "white"
+                                    source:             "/InstrumentValueIcons/CustomUdpDevice.svg"
+                                    height:             parent.height * 0.7
+                                    width:              height
+                                    anchors.centerIn:   parent
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: {
+                                        var _coordinate = QtPositioning.coordinate(model.latitude, model.longitude)
+                                        mainWindow.locateVehicle(_coordinate)
+                                    }
+                                }
                             }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: {
-                                    var _coordinate = QtPositioning.coordinate(model.latitude, model.longitude)
-                                    mainWindow.locateVehicle(_coordinate)
+                            // 设备ID
+                            Rectangle {
+                                width:                          _vehicleIdLabel.width + _margin * 5
+                                height:                         _vehicleIdLabel.height + _margin * 1.5
+                                color:                          "#ff8800"
+                                radius:                         _margin
+                                anchors.verticalCenter:         parent.verticalCenter
+
+                                QGCLabel {
+                                    id:                         _vehicleIdLabel
+                                    text:                       (model.senderId !== undefined ? model.senderId : "--.--")
+                                    anchors.centerIn:           parent
+                                    color:                      "white"
+                                    font.bold:                  true
+                                    font.family:                ScreenTools.demiboldFontFamily
                                 }
                             }
                         }
 
-                        // 设备ID
-                        Rectangle {
-                            width:                          _vehicleIdLabel.width + _margin * 5
-                            height:                         _vehicleIdLabel.height + _margin * 1.5
-                            color:                          "#ff8800"
-                            radius:                         _margin
-                            anchors.verticalCenter:         parent.verticalCenter
-
-                            QGCLabel {
-                                id:                         _vehicleIdLabel
-                                text:                       (model.senderId !== undefined ? model.senderId : "--.--")
-                                anchors.centerIn:           parent
-                                color:                      "white"
-                                font.bold:                  true
-                                font.family:                ScreenTools.demiboldFontFamily
-                            }
-                        }
-                    }
-
-                    /*
+                        /*
                     QGCLabel {
                         id:                 _vehicleIdLabel
                         width:              ScreenTools.defaultFontPixelWidth * 10
@@ -249,119 +241,132 @@ Item {
                     }
                     */
 
-                    // 设备位置（经纬度） + 设备电池电量
-                    Row {
-                        height:             ScreenTools.defaultFontPixelHeight * 2
-                        width:              parent.width - _idRow.width - parent.spacing
-                        spacing:            _margin
-                        anchors.verticalCenter: parent.verticalCenter
+                        // 设备位置（经纬度）
+                        Row {
+                            height:             ScreenTools.defaultFontPixelHeight * 2
+                            width:              parent.width - _idRow.width - parent.spacing
+                            spacing:            _margin
+                            anchors.verticalCenter: parent.verticalCenter
 
-                        Item {
-                            id:                 _positionItem
-                            height:             parent.height
-                            width:              _coordinateLabel.width
+                            Item {
+                                id:                 _positionItem
+                                height:             parent.height
+                                width:              _coordinateLabel.width
 
-                            QGCLabel {
-                                id:             _coordinateLabel
-                                text: "地理坐标 (" +
-                                      (model.latitude !== undefined ? model.latitude.toFixed(6) : "--") + ", " +
-                                      (model.longitude !== undefined ? model.longitude.toFixed(6) : "--") + ", " +
-                                      (model.altitude !== undefined ? model.altitude : "--") + ")"
-                                color:          "white"
-                                //anchors.left:   parent.left
-                                style:          Text.Outline
-                                styleColor:     _labelBorderColor
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-
-                        // 右侧预留空间
-                        Item {
-                            height:             parent.height
-                            width:              parent.width - _positionItem.width - parent.spacing
-
-                            // 自定义仪表盘
-                            Column {
-                                spacing: 2
-                                //anchors.centerIn: parent
-                                height: _column.height
-                                anchors.horizontalCenter: parent.horizontalCenter
-
-                                CusCompassWidget {
-                                    size:       (parent.height - parent.spacing) / 2
-                                    headingValue:    model.yaw.toFixed(1)
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                }
-
-                                CusAttitudeWidget {
-                                    size:      (parent.height - parent.spacing) / 2
-                                    headingValue:   model.yaw.toFixed(1)
-                                    rollValue:      model.roll.toFixed(1)
-                                    pitchValue:     model.pitch.toFixed(1)
-                                    anchors.horizontalCenter: parent.horizontalCenter
+                                QGCLabel {
+                                    id:             _coordinateLabel
+                                    text: "地理坐标 (" +
+                                          (model.latitude !== undefined ? model.latitude.toFixed(6) : "--") + ", " +
+                                          (model.longitude !== undefined ? model.longitude.toFixed(6) : "--") + ", " +
+                                          (model.altitude !== undefined ? model.altitude : "--") + ")"
+                                    color:          "white"
+                                    //anchors.left:   parent.left
+                                    style:          Text.Outline
+                                    styleColor:     _labelBorderColor
+                                    anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
-                        }
-                    }
-                }
-
-                Item {
-                    width: parent.width
-                    height: infoGrid.height //parent.height - _perHeight - parent.spacing
-
-                    // 网格布局展示颜色方块
-                    // 自适应网格布局
-                    Flow {
-                        id: infoGrid
-                        //anchors.fill: parent
-                        spacing: _margin * 1.5
-                        width: parent.width  * 0.75
-
-                        property int itemWidth:  ScreenTools.defaultFontPixelWidth * 8  // 每个方块的基础宽度
-
-                        InfoItem {
-                            label: "空速"
-                            value: (model.airSpeed !== undefined ? model.airSpeed.toFixed(2) : "--.--") + " m/s"
-                            width: infoGrid.itemWidth
-                        }
-
-                        InfoItem {
-                            label: "地速"
-                            value: (model.groundSpeed !== undefined ? model.groundSpeed.toFixed(2) : "--.--") + " m/s"
-                            width: infoGrid.itemWidth
-                        }
-
-                        InfoItem {
-                            label: "俯仰角度"
-                            value: (model.pitch !== undefined ? model.pitch.toFixed(1) : "--.--") + "°"
-                            width: infoGrid.itemWidth
-                        }
-
-                        InfoItem {
-                            label: "航向角度"
-                            value: (model.yaw !== undefined ? model.yaw.toFixed(1) : "--.--") + "°"
-                            width: infoGrid.itemWidth
-                        }
-
-                        InfoItem {
-                            label: "滚转角度"
-                            value: (model.roll !== undefined ? model.roll.toFixed(1) : "--.--") + "°"
-                            width: infoGrid.itemWidth
                         }
                     }
 
                     Item {
-                        height: parent.height
-                        width: parent.width - infoGrid.width
-                        anchors.right: parent.right
+                        width: parent.width
+                        height: infoGrid.height //parent.height - _perHeight - parent.spacing
+
+                        // 网格布局展示颜色方块
+                        // 自适应网格布局
+                        Flow {
+                            id: infoGrid
+                            //anchors.fill: parent
+                            spacing: _margin * 4
+                            width: parent.width
+
+                            property int itemWidth:  ScreenTools.defaultFontPixelWidth * 10  // 每个方块的基础宽度
+
+                            InfoItem {
+                                label: "空速"
+                                value: (model.airSpeed !== undefined ? model.airSpeed.toFixed(2) : "--.--") + " m/s"
+                                width: infoGrid.itemWidth
+                            }
+
+                            InfoItem {
+                                label: "地速"
+                                value: (model.groundSpeed !== undefined ? model.groundSpeed.toFixed(2) : "--.--") + " m/s"
+                                width: infoGrid.itemWidth
+                            }
+
+                            InfoItem {
+                                label: "俯仰角度"
+                                value: (model.pitch !== undefined ? model.pitch.toFixed(1) : "--.--") + "°"
+                                width: infoGrid.itemWidth
+                            }
+
+                            InfoItem {
+                                label: "航向角度"
+                                value: (model.yaw !== undefined ? model.yaw.toFixed(1) : "--.--") + "°"
+                                width: infoGrid.itemWidth
+                            }
+
+                            InfoItem {
+                                label: "滚转角度"
+                                value: (model.roll !== undefined ? model.roll.toFixed(1) : "--.--") + "°"
+                                width: infoGrid.itemWidth
+                            }
+                        }
+
+                        Item {
+                            height: parent.height
+                            width: parent.width - infoGrid.width
+                            anchors.right: parent.right
+                        }
+                    }
+
+                    Item {
+                        height: 1
+                        width: 1
                     }
                 }
+            }
 
-                Item {
-                    height: 1
-                    width: 1
+            // ########### 右侧仪表盘 ###########
+            Rectangle {
+                id:     _rightItem
+                height: parent.height
+                width:  height / 2
+                anchors.right: parent.right
+                color: "transparent"
+
+                Column {
+                    anchors.centerIn: parent
+                    height: parent.height
+                    width: parent.width
+
+                    Item {
+                        height: parent.height / 2
+                        width: height
+
+                        CusCompassWidget {
+                            headingValue:    model.yaw.toFixed(1)
+                            size:            parent.width - _margin / 2
+                            anchors.centerIn: parent
+                        }
+                    }
+
+                    Item {
+                        height: parent.height / 2
+                        width: height
+
+                        CusAttitudeWidget {
+                            size:           parent.width - _margin / 2
+                            headingValue:   model.yaw.toFixed(1)
+                            rollValue:      model.roll.toFixed(1)
+                            pitchValue:     model.pitch.toFixed(1)
+                            anchors.centerIn: parent
+                        }
+                    }
                 }
             }
+
         }
     } // QGCListView
 
@@ -377,7 +382,7 @@ Item {
 
         QGCLabel {
             text:           label
-            font.pointSize: ScreenTools.defaultFontPointSize * 0.9
+            font.pointSize: ScreenTools.defaultFontPointSize //* 0.9
             color:          _nameColor
             font.bold:      true
             //style:          Text.Outline
@@ -386,7 +391,7 @@ Item {
 
         QGCLabel {
             text:           value
-            font.pointSize: ScreenTools.defaultFontPointSize
+            font.pointSize: ScreenTools.defaultFontPointSize * 1.2
             font.bold:      true
             color:          _valueColor
             style:          Text.Outline

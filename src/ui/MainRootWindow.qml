@@ -100,6 +100,9 @@ ApplicationWindow {
         property var udpDeviceModelObject: null
 
         property var mainMapObject: null
+
+        property real dataPanelHeight: ScreenTools.defaultFontPixelHeight * 11.5
+        property real widgetWidth: ScreenTools.defaultFontPixelWidth * 30
     }
 
     /* 根据设备id分配颜色 */
