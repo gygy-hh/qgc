@@ -145,7 +145,8 @@ void MultiVehicleManager::_vehicleHeartbeatInfo(LinkInterface* link, int vehicle
     emit vehicleAdded(vehicle);
 
     if (_vehicles.count() > 1) {
-        qgcApp()->showAppMessage(tr("Connected to Vehicle %1").arg(vehicleId));
+        // 屏蔽连接多架设备弹窗提示
+        //qgcApp()->showAppMessage(tr("Connected to Vehicle %1").arg(vehicleId));
     } else {
         setActiveVehicle(vehicle);
     }
@@ -379,6 +380,11 @@ void MultiVehicleManager::_sendGCSHeartbeat(void)
     // Send a heartbeat out on each link
     for (int i=0; i<sharedLinks.count(); i++) {
         LinkInterface* link = sharedLinks[i].get();
+
+        if(link->linkConfiguration()->type() == LinkConfiguration::TypeMqtt) {
+            return;
+        }
+
         auto linkConfiguration = link->linkConfiguration();
         if (link->isConnected() && linkConfiguration && !linkConfiguration->isHighLatency()) {
             mavlink_message_t message;

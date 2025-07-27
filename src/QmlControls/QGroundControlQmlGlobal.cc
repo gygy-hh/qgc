@@ -321,7 +321,6 @@ Q_INVOKABLE void QGroundControlQmlGlobal::udpDataEmulate(int senderId,
     QGeoCoordinate coord(latitude, longitude);
     emit customCoordinateChanged(senderId, coord, _yawDeg);
 
-
     positionChanged(senderId, coord);
 }
 

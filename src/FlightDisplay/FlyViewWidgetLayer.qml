@@ -127,7 +127,7 @@ Item {
         id:                 _multiList
         anchors.margins:    _toolsMargin
         anchors.top:        parent.top
-        height:             parent.height * (_multiUdpList.visible ? 0.6 : 1)
+        height:             parent.height //* (_multiUdpList.visible ? 0.5 : 1)
         anchors.right:      parent.right
         width:              ScreenTools.defaultFontPixelWidth * 65
         visible:            globals.activeVehicle
@@ -140,11 +140,24 @@ Item {
     // 巡飞设备队列
     MultiUdpDeviceList {
         id:                 _multiUdpList
-        anchors.top:        globals.activeVehicle ? _multiList.bottom : parent.top
-        anchors.right:      parent.right
+       // anchors.top:        globals.activeVehicle ? _multiList.bottom : parent.top
+        //anchors.right:      parent.right
+        anchors.top:        parent.top
+        anchors.left:       parent.left
         anchors.margins:    _toolsMargin
         width:              _multiList.width
-        height:             parent.height * 0.4
+        height:             parent.height * 0.5
+        visible:            false
+    }
+
+    // MQTT设备队列
+    MultiMqttDeviceList {
+        id:                 _multiMqttList
+        anchors.top:        _multiUdpList.visible ? _multiUdpList.bottom : parent.top
+        anchors.left:       parent.left
+        anchors.margins:    _toolsMargin
+        width:              _multiList.width
+        height:             parent.height * 0.5
         visible:            false
     }
 
@@ -318,7 +331,7 @@ Item {
         anchors.top:            parent.top
         z:                      QGroundControl.zOrderWidgets
         maxHeight:              parent.height - y - parentToolInsets.bottomEdgeLeftInset - _toolsMargin
-        visible:                !QGroundControl.videoManager.fullScreen
+        visible:                false //!QGroundControl.videoManager.fullScreen
 
         onDisplayPreFlightChecklist: preFlightChecklistPopup.createObject(mainWindow).open()
 
@@ -343,7 +356,7 @@ Item {
         anchors.top:        parent.top
         mapControl:         _mapControl
         buttonsOnLeft:      true
-        visible:            !ScreenTools.isTinyScreen && QGroundControl.corePlugin.options.flyView.showMapScale && mapControl.pipState.state === mapControl.pipState.fullState
+        visible:            false //!ScreenTools.isTinyScreen && QGroundControl.corePlugin.options.flyView.showMapScale && mapControl.pipState.state === mapControl.pipState.fullState
 
         property real topEdgeCenterInset: visible ? y + height : 0
     }

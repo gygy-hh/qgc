@@ -182,6 +182,9 @@ FlightMap {
     }
 
     function updateMapToVehiclePosition() {
+        //console.log("取消自动定位飞机的功能")
+        return;
+
         if (animateLat.running || animateLong.running) {
             return
         }
@@ -413,7 +416,120 @@ FlightMap {
             }
         }
     }
-    // ---------------------------------------------------------------------
+    // --------------------------------- UDP ------------------------------------
+
+    // ------------------- 新增MQTT设备轨迹 -------------------
+    // 在顶层 Item 里定义（或作为单独 QML module 也行）
+    property var mqttIconMap: ({})  // senderId -> array of QGeoCoordinate
+    ListModel { id: mqttIconModel }
+
+    Connections {
+        target: QGroundControl.linkManager
+        // 更新图标与航向角
+        onCustomCoordinateChanged: {
+            //console.log("senderId, coordinate, heading", senderId, coordinate, heading)
+
+             // 第一次收到该设备坐标，初始化轨迹与模型
+            if (!mqttIconMap[senderId]) {
+                mqttIconMap[senderId] = []
+                mqttIconModel.append({
+                    id: senderId,
+                    yaw: 0,
+                    path: [],
+                    latitude: coordinate.latitude,
+                    longitude: coordinate.longitude
+                })
+            }
+
+            for (let i = 0; i < mqttIconModel.count; ++i) {
+                if (mqttIconModel.get(i).id === senderId) {
+                    mqttIconModel.setProperty(i, "id", senderId)
+                    mqttIconModel.setProperty(i, "yaw", heading)
+                    mqttIconModel.setProperty(i, "path", mqttIconMap[senderId])
+                    mqttIconModel.setProperty(i, "latitude", coordinate.latitude)
+                    mqttIconModel.setProperty(i, "longitude", coordinate.longitude)
+                    break
+                }
+            }
+        }
+        // 更新轨迹
+        onCustomPointChanged: {
+           console.log("MQTT设备轨迹 ID, 坐标", senderId, coordinate)
+            // 检查 senderId 是否已存在于 mqttDevice_id_list
+            var exists = false
+            for (var i = 0; i < mqttDevice_id_list.length; ++i) {
+                if (mqttDevice_id_list[i] === senderId) {
+                    exists = true
+                    break
+                }
+            }
+
+            // 如果不存在，则添加到数组
+            if (!exists) {
+                mqttDevice_id_list.push(senderId)
+                // 需要手动触发数组更新（因为直接修改JS数组不会自动触发QML属性绑定）
+                mqttDevice_id_list = mqttDevice_id_list.slice()
+            }
+
+            mqttDevicePointAdded(senderId, coordinate)
+        }
+    }
+
+    // MQTT设备轨迹更新信号
+    signal mqttDevicePointAdded(var idx, var coordinate)
+    signal mqttDevicePointsCleared(var idx)
+    property var mqttDevice_id_list: [ ]
+    // MQTT设备轨迹
+    MapItemView {
+        model: mqttDevice_id_list
+        delegate: MapPolyline {
+            id:         mqttDeviceTrajectoryPolyline
+            line.width: 3
+            line.color: Qt.rgba(Math.random(), Math.random(), Math.random(), 1)
+            z:          QGroundControl.zOrderTrajectoryLines
+            visible:    true
+            property int deviceId: modelData
+            Connections {
+                target:                 _root
+                onMqttDevicePointAdded: {
+                    console.log("更新MQTT设备轨迹 Id=", mqttDeviceTrajectoryPolyline.deviceId)
+
+                    if(mqttDeviceTrajectoryPolyline.deviceId === idx)
+                        mqttDeviceTrajectoryPolyline.addCoordinate(coordinate)
+                }
+                onMqttDevicePointsCleared: {
+                    console.log("清空所有MQTT设备轨迹", idx)
+                    // 清空所有MQTT设备轨迹
+                    mqttDeviceTrajectoryPolyline.path = []
+
+                    // 预留接口
+                    if(mqttDeviceTrajectoryPolyline.deviceId === idx) {
+                        console.log("清空指定i MQTT设备轨迹")
+                    }
+                }
+            }
+        }
+    }
+
+    // MQTT图标
+    MapItemView {
+        model: mqttIconModel
+        delegate: MqttDeviceMapItem {
+            labelText:      model.id
+            heading:        model.yaw
+            coordinate:     QtPositioning.coordinate(model.latitude, model.longitude)
+            map:            _root
+            size:           ScreenTools.defaultFontPixelHeight * 3
+            z:              QGroundControl.zOrderVehicles
+            Component.onCompleted: {
+               // console.log("[图标创建]", model.id)
+            }
+            onCoordinateChanged: {
+               // console.log("[图标更新]", model.id, "=>", model.latitude, model.longitude, model.yaw)
+            }
+        }
+    }
+    // ------------------------------- MQTT -------------------------------------
 
     // Add the vehicles to the map
     MapItemView {

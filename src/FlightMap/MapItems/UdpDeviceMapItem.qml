@@ -58,7 +58,7 @@ MapQuickItem {
             anchors.top:                parent.bottom
             anchors.horizontalCenter:   parent.horizontalCenter
             map:                        _map
-            text:                       labelText
+            text:                       "巡飞弹" + labelText
            // font.pointSize:             ScreenTools.smallFontPointSize
             visible:                    true
         }

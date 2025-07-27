@@ -22,6 +22,7 @@
 #include "QGCApplication.h"
 #include "UDPLink.h"
 #include "TCPLink.h"
+#include "MqttLink.h"
 #include "SettingsManager.h"
 #include "LogReplayLink.h"
 #ifdef QGC_ENABLE_BLUETOOTH
@@ -126,6 +127,9 @@ bool LinkManager::createConnectedLink(SharedLinkConfigurationPtr& config, bool i
     case LinkConfiguration::TypeTcp:
         link = std::make_shared<TCPLink>(config);
         break;
+    case LinkConfiguration::TypeMqtt:
+        link = std::make_shared<MqttLink>(config);
+        break;
 #ifdef QGC_ENABLE_BLUETOOTH
     case LinkConfiguration::TypeBluetooth:
         link = std::make_shared<BluetoothLink>(config);
@@ -157,6 +161,9 @@ bool LinkManager::createConnectedLink(SharedLinkConfigurationPtr& config, bool i
         connect(link.get(), &LinkInterface::bytesSent,           _mavlinkProtocol,    &MAVLinkProtocol::logSentBytes);
         connect(link.get(), &LinkInterface::disconnected,        this,                &LinkManager::_linkDisconnected);
 
+        // 处理mqtt数据
+        connect(link.get(), &LinkInterface::bytesReceived,       this,    &LinkManager::receiveMqttBytes);
+
         _mavlinkProtocol->resetMetadataForLink(link.get());
         _mavlinkProtocol->setVersion(_mavlinkProtocol->getCurrentVersion());
 
@@ -171,6 +178,110 @@ bool LinkManager::createConnectedLink(SharedLinkConfigurationPtr& config, bool i
     }
 
     return false;
+}
+
+void LinkManager::receiveMqttBytes(LinkInterface* link, QByteArray b)
+{
+    /*
+    {
+        "current_angle_speed": 0,
+        "current_lat": 28.219971456740002,
+        "current_linear_speed": 0,
+        "current_lng": 112.86949523267,
+        "current_yaw": 180.15423882299999,
+        "id": 6,
+        "start_lat": 28.21997144641,
+        "start_lng": 112.86949521923999,
+        "state": 0
+    }
+    */
+
+    if(link->linkConfiguration()->type() == LinkConfiguration::TypeMqtt) {
+        QJsonParseError parseError;
+        QJsonDocument doc = QJsonDocument::fromJson(b, &parseError);
+
+        if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
+            qWarning() << "[MQTT] JSON 解析失败:" << parseError.errorString();
+            return;
+        }
+
+        QJsonObject obj = doc.object();
+
+        int sender_id               = obj.value("id").toInt();
+        double start_lat           = obj.value("start_lat").toDouble();
+        double start_lng           = obj.value("start_lng").toDouble();
+        double current_yaw         = obj.value("current_yaw").toDouble();
+        double current_linear_speed = obj.value("current_linear_speed").toDouble();
+        double current_angle_speed = obj.value("current_angle_speed").toDouble();
+        double current_lat         = obj.value("current_lat").toDouble();
+        double current_lng         = obj.value("current_lng").toDouble();
+        int state                  = obj.value("state").toInt();
+
+        // 打印调试
+        qDebug() << QString("[MQTT] id=%1, lat=%2, lng=%3, yaw=%4, linear_speed=%5, angle_speed=%6, start_lat=%7, start_lng=%8, state=%9")
+                        .arg(sender_id)
+                        .arg(current_lat, 0, 'f', 10)
+                        .arg(current_lng, 0, 'f', 10)
+                        .arg(current_yaw, 0, 'f', 3)
+                        .arg(current_linear_speed, 0, 'f', 3)
+                        .arg(current_angle_speed, 0, 'f', 3)
+                        .arg(start_lat, 0, 'f', 10)
+                        .arg(start_lng, 0, 'f', 10)
+                        .arg(state);
+
+        // 将数据分发到其他模块
+        emit mqttDataReceived(sender_id, current_lat, current_lng, current_yaw, current_linear_speed, current_angle_speed, start_lat, start_lng, state);
+
+        // ------------- 更新经纬度与轨迹 -------------
+        QGeoCoordinate coord(current_lat, current_lng);
+
+        // 检查经纬度是否有效
+        bool isValidLat = (coord.latitude() >= -90.0 && coord.latitude() <= 90.0 && !qFuzzyIsNull(coord.latitude()));
+        bool isValidLon = (coord.longitude() >= -180.0 && coord.longitude() <= 180.0  && !qFuzzyIsNull(coord.longitude()));
+        if (isValidLat && isValidLon) {
+            float heading = current_yaw;
+            emit customCoordinateChanged(sender_id, coord, heading);
+        } else {
+            qWarning() << " Error MQTT设备经纬度数据异常错误 lat=" << coord.latitude() << " lon=" << coord.latitude();
+        }
+
+        // 判断与上一个经纬度距离再更新轨迹
+        positionChanged(sender_id, coord);
+    }
+}
+
+void LinkManager::positionChanged(int id, QGeoCoordinate coordinate)
+{
+    if (!coordinate.isValid()) {
+        qWarning() << " ***** [positionChanged] Invalid coordinate, ignored.";
+        return;
+    }
+
+    QGeoCoordinate _lastPoint = _lastPointMap.value(id);
+    if (_lastPoint.isValid()) {
+        double distance = _lastPoint.distanceTo(coordinate);
+        qDebug() << QString("[MQTT设备轨迹绘制] 与上一个点距离: %1 m").arg(distance, 0, 'f', 2);
+
+        constexpr double maxJumpDistance = 1000.0;
+        if (distance > maxJumpDistance) {
+            qWarning() << "[MQTT设备轨迹绘制] 坐标跳动距离太大:" << distance << "m, 丢弃";
+            return;
+        }
+
+        if (distance > _distanceTolerance) {
+            _lastPointMap[id] = coordinate;
+            //_points.append(QVariant::fromValue(coordinate));
+            emit customPointChanged(id, coordinate); // 通知前端或其他模块新增轨迹点
+        }  else {
+            qWarning() << QString("[MQTT设备轨迹绘制] 距离小于阈值 %1 m，不追加点").arg(_distanceTolerance, 0, 'f', 2);
+        }
+    } else {
+        // 首个坐标点，直接更新界面
+        qDebug()<< "[MQTT设备轨迹绘制] 第一个有效点，直接追加";
+        _lastPointMap[id] = coordinate;
+        //_points.append(QVariant::fromValue(coordinate));
+        emit customPointChanged(id, coordinate);
+    }
 }
 
 SharedLinkInterfacePtr LinkManager::mavlinkForwardingLink()
@@ -218,6 +329,9 @@ void LinkManager::_linkDisconnected(void)
     disconnect(link, &LinkInterface::bytesReceived,       _mavlinkProtocol,    &MAVLinkProtocol::receiveBytes);
     disconnect(link, &LinkInterface::bytesSent,           _mavlinkProtocol,    &MAVLinkProtocol::logSentBytes);
     disconnect(link, &LinkInterface::disconnected,        this,                &LinkManager::_linkDisconnected);
+
+    // 处理mqtt数据
+    disconnect(link, &LinkInterface::bytesReceived,       this,    &LinkManager::receiveMqttBytes);
 
     link->_freeMavlinkChannel();
     for (int i=0; i<_rgLinks.count(); i++) {
@@ -322,6 +436,9 @@ void LinkManager::loadLinkConfigurationList()
                                 break;
                             case LinkConfiguration::TypeTcp:
                                 link = new TCPConfiguration(name);
+                                break;
+                            case LinkConfiguration::TypeMqtt:
+                                link = new MqttConfiguration(name);
                                 break;
 #ifdef QGC_ENABLE_BLUETOOTH
                             case LinkConfiguration::TypeBluetooth:
@@ -692,6 +809,7 @@ QStringList LinkManager::linkTypeStrings(void) const
 #endif
         list += tr("UDP");
         list += tr("TCP");
+        list += tr("Mqtt");
 #ifdef QGC_ENABLE_BLUETOOTH
         list += "Bluetooth";
 #endif

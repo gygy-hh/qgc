@@ -24,12 +24,11 @@ Item {
 
     property var lastValidMap: ({})  // key: senderId -> { airSpeed, groundSpeed }
 
-
     // 模拟UDP数据查看界面效果
     Timer {
         interval: 1000
         repeat: true
-        running: true
+        running: false
         onTriggered: {
             let t = Date.now() / 1000
 
@@ -260,9 +259,8 @@ Item {
                                           (model.longitude !== undefined ? model.longitude.toFixed(6) : "--") + ", " +
                                           (model.altitude !== undefined ? model.altitude : "--") + ")"
                                     color:          "white"
-                                    //anchors.left:   parent.left
-                                    style:          Text.Outline
-                                    styleColor:     _labelBorderColor
+                                    font.bold:      true
+                                    font.pointSize: ScreenTools.defaultFontPointSize * 1.2
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -371,7 +369,7 @@ Item {
     } // QGCListView
 
     property real _perHeight: ScreenTools.defaultFontPixelHeight * 2.5
-    property color _nameColor: "#f0f0f0"
+    property color _nameColor: "#ffffff"
     property color _valueColor: "#ffffff"
     component InfoItem: Column {
         property string label

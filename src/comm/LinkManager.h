@@ -12,6 +12,7 @@
 #include <QList>
 #include <QMultiMap>
 #include <QMutex>
+#include <QGeoCoordinate>
 
 #include <limits>
 
@@ -139,7 +140,22 @@ public:
 
     static const char*  settingsGroup;
 
+    // ########### MQTT设备 ###########
+    void receiveMqttBytes(LinkInterface* link, QByteArray b);
+    QMap<int, QGeoCoordinate> _lastPointMap;
+    static constexpr double _distanceTolerance = 1;
+    void positionChanged(int id, QGeoCoordinate coordinate);
+
 signals:
+    void mqttDataReceived(
+        int senderId,
+        double current_lat, double current_lng, float current_yaw,
+        float current_linear_speed, float current_angle_speed,
+        double start_lat, double start_lng,
+        int state);
+    void customCoordinateChanged(int senderId, QGeoCoordinate coordinate, float heading);
+    void customPointChanged(int senderId, QGeoCoordinate coordinate);
+
     void commPortStringsChanged();
     void commPortsChanged();
     void mavlinkSupportForwardingEnabledChanged();

@@ -257,8 +257,10 @@ Item {
 
                                     color:          "white"
                                     anchors.left:   parent.left
-                                    style:          Text.Outline
-                                    styleColor:     _labelBorderColor
+                                    font.bold:      true
+                                    font.pointSize: ScreenTools.defaultFontPointSize * 1.2
+                                    //style:          Text.Outline
+                                    //styleColor:     _labelBorderColor
 
                                     property bool _showGauss: false
 
@@ -295,8 +297,10 @@ Item {
                                                     + ", "  + _vehicle.localPosition.y.value.toFixed(4)
                                                     + ", "  + -_vehicle.localPosition.z.value.toFixed(4) + ")"
                                     color:          "white"
-                                    style:          Text.Outline
-                                    styleColor:     _labelBorderColor
+                                    font.bold:      true
+                                    font.pointSize: ScreenTools.defaultFontPointSize * 1.2
+                                    //style:          Text.Outline
+                                    //styleColor:     _labelBorderColor
                                     anchors.bottom: parent.bottom
                                 }
                             }
@@ -452,7 +456,7 @@ Item {
     } // QGCListView
 
     property real _perHeight: ScreenTools.defaultFontPixelHeight * 2.5
-    property color _nameColor: "#f0f0f0"
+    property color _nameColor: "#ffffff"
     property color _valueColor: "#ffffff"
     component InfoItem: Column {
         property string label
