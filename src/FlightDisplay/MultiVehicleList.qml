@@ -169,23 +169,25 @@ Item {
                     Row {
                         width: parent.width
                         height: _perHeight
-                        spacing: _margin * 2
+                        spacing: 2 //_margin * 2
 
-                        Row {
+                        // ############# 图标+iD #############
+                        Column {
                             id:                     _idRow
-                            height:                 _idItemHeight
-                            //spacing:                _margin
+                            height:                 parent.height * 0.9
+                            spacing:                2
                             anchors.verticalCenter: parent.verticalCenter
 
                             Item {
                                 width:                  height
-                                height:                 parent.height * 0.8
-                                anchors.verticalCenter: parent.verticalCenter
+                                height:                 parent.height - _deviceIdItem.height - parent.spacing
+                                anchors.horizontalCenter:       parent.horizontalCenter
+                               // anchors.verticalCenter: parent.verticalCenter
                                 QGCColoredImage {
                                     color:              "white"
                                     //source:             "/InstrumentValueIcons/credit-card.svg"
                                     source:             getCustomIcon(_vehicle.vehicleTypeValue, _vehicle.vtolInFwdFlight)
-                                    height:             parent.height * 0.6
+                                    height:             parent.height * 0.9
                                     width:              height
                                     anchors.centerIn:   parent
                                 }
@@ -200,11 +202,13 @@ Item {
 
                             // 设备ID
                             Rectangle {
+                                id:                             _deviceIdItem
                                 width:                          _vehicleIdLabel.width + _margin * 5
-                                height:                         _vehicleIdLabel.height + _margin * 1.5
+                                height:                         _vehicleIdLabel.height + _margin * 1.2
                                 color:                          "#ff8800"
                                 radius:                         _margin
-                                anchors.verticalCenter:         parent.verticalCenter
+                                anchors.horizontalCenter:       parent.horizontalCenter
+                               // anchors.verticalCenter:         parent.verticalCenter
 
                                 QGCLabel {
                                     id:                         _vehicleIdLabel
@@ -214,6 +218,97 @@ Item {
                                     font.bold:                  true
                                     font.family:                ScreenTools.demiboldFontFamily
                                 }
+                            }
+                        }
+
+                        Item {
+                            width: _margin * 2;     height: 1
+                        }
+
+                        // ############# 自定义电池模块 #############
+                        Item {
+                            height: parent.height * 0.8
+                            width: height * 0.55
+                            anchors.verticalCenter:         parent.verticalCenter
+
+                            Column {
+                                id: batteryContainer
+                                spacing: 2
+                                anchors.centerIn: parent
+                                width: parent.width
+                                height: parent.height
+
+                                // 电池外框
+                                Rectangle {
+                                    id: batteryOutline
+                                    width: parent.width
+                                    height: parent.height
+                                    color: "transparent"
+                                    border.color: "white"
+                                    border.width: 2
+                                    radius: 3
+
+                                    // 电池正极头
+                                    Rectangle {
+                                        width: parent.width * 0.33
+                                        height: 4
+                                        color: "white"
+                                        anchors.top: parent.top
+                                        anchors.topMargin: -4
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                    }
+
+                                    // 电池电量填充容器（从下往上填充）
+                                    Column {
+                                        anchors {
+                                            fill: parent
+                                            margins: 3
+                                        }
+                                        spacing: 2
+                                        rotation: 180
+
+                                        // 根据电量显示不同数量的电池格
+                                        Repeater {
+                                            //model: 5
+                                            model: {
+                                                if (_battery_percent <= 20) return 1;
+                                                if (_battery_percent <= 40) return 2;
+                                                if (_battery_percent <= 60) return 3;
+                                                if (_battery_percent <= 80) return 4;
+                                                return 5;
+                                            }
+                                            Rectangle {
+                                                width: batteryOutline.width - 6
+                                                height: (batteryOutline.height - 16) / 5 // 平均分成5格
+                                                color: {
+                                                    if (_battery_percent <= 20) return "#e74c3c"; // 红色
+                                                    if (_battery_percent <= 40) return "#f39c12"; // 橙色
+                                                    if (_battery_percent <= 60) return "#f1c40f"; // 黄色
+                                                    if (_battery_percent <= 80) return "#2ecc71"; // 浅绿
+                                                    return "#27ae60"; // 深绿
+                                                }
+                                                radius: 1
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Column {
+                            spacing: _margin / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            QGCLabel {
+                                text: "电量"
+                                color: "white"
+                                font.bold: true
+                                anchors.horizontalCenter: parent.horizontalCenter
+                            }
+                            QGCLabel {
+                                text: _battery_percent + "%"
+                                color: "white"
+                                font.bold: true
+                                anchors.horizontalCenter: parent.horizontalCenter
                             }
                         }
 
@@ -229,9 +324,13 @@ Item {
                         }
                         */
 
-                        // 设备位置（经纬度）
+                        Item {
+                            width: _margin * 2;     height: 1
+                        }
+
+                        // ############# 设备位置（经纬度） #############
                         Row {
-                            height:             ScreenTools.defaultFontPixelHeight * 2
+                            height:             ScreenTools.defaultFontPixelHeight * 2.3
                             //width:              parent.width - _idRow.width - parent.spacing
                             spacing:            _margin
                             anchors.verticalCenter: parent.verticalCenter
@@ -258,7 +357,7 @@ Item {
                                     color:          "white"
                                     anchors.left:   parent.left
                                     font.bold:      true
-                                    font.pointSize: ScreenTools.defaultFontPointSize * 1.2
+                                    font.pointSize: ScreenTools.defaultFontPointSize //* 1.2
                                     //style:          Text.Outline
                                     //styleColor:     _labelBorderColor
 
@@ -298,7 +397,7 @@ Item {
                                                     + ", "  + -_vehicle.localPosition.z.value.toFixed(4) + ")"
                                     color:          "white"
                                     font.bold:      true
-                                    font.pointSize: ScreenTools.defaultFontPointSize * 1.2
+                                    font.pointSize: ScreenTools.defaultFontPointSize //* 1.2
                                     //style:          Text.Outline
                                     //styleColor:     _labelBorderColor
                                     anchors.bottom: parent.bottom
@@ -358,6 +457,12 @@ Item {
                             }
 
                             InfoItem {
+                                label: "油门"
+                                value: _vehicle.throttlePct.rawValue.toFixed(1) + " %"
+                                width: infoGrid.itemWidth
+                            }
+
+                            InfoItem {
                                 label: "空速"
                                 value: _vehicle.airSpeed.rawValue.toFixed(1) + " m/s"
                                 width: infoGrid.itemWidth
@@ -375,9 +480,10 @@ Item {
                                 width: infoGrid.itemWidth
                             }
 
+                            // 占位符
                             InfoItem {
-                                label: "油门"
-                                value: _vehicle.throttlePct.rawValue.toFixed(1) + " %"
+                                label: "  "
+                                value: "  "
                                 width: infoGrid.itemWidth
                             }
 
@@ -399,11 +505,13 @@ Item {
                                 width: infoGrid.itemWidth
                             }
 
+                            /*
                             InfoItem {
                                 label: "电量"
                                 value: _battery_percent + "%"
                                 width: infoGrid.itemWidth
                             }
+                            */
                         }
                     }
 
@@ -455,7 +563,7 @@ Item {
         }
     } // QGCListView
 
-    property real _perHeight: ScreenTools.defaultFontPixelHeight * 2.5
+    property real _perHeight: ScreenTools.defaultFontPixelHeight * 3.5
     property color _nameColor: "#ffffff"
     property color _valueColor: "#ffffff"
     component InfoItem: Column {
