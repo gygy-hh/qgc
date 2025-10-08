@@ -39,6 +39,22 @@ class MicrohardManager;
 class QGCToolbox;
 class LinkManager;
 
+// —— 默认配置：6 度带、CGCS2000 ——
+static const int ZONE_WIDTH_DEFAULT = 6;
+
+// 椭球参数结构体
+struct EllipsoidParam {
+    double a;   // 长半轴
+    double f;   // 扁率
+};
+
+// 常用椭球
+static const EllipsoidParam ELLIPSOID_BJ54 = { 6378245.0, 1.0 / 298.3 };
+static const EllipsoidParam ELLIPSOID_XA80 = { 6378140.0, 1.0 / 298.257 };
+static const EllipsoidParam ELLIPSOID_WGS84 = { 6378137.0, 1.0 / 298.257223563 };
+static const EllipsoidParam ELLIPSOID_CGCS2000 = { 6378137.0, 1.0 / 298.257222101 };
+static const double PI = 3.1415926535897932384626433832795;
+
 class QGroundControlQmlGlobal : public QGCTool
 {
     Q_OBJECT
@@ -67,7 +83,9 @@ public:
     Q_INVOKABLE void udpDataEmulate(int senderId, double latitude, double longitude, float pitchDeg, float rollDeg, float yawDeg, float airSpeed, float groundSpeed, bool idValid);
 
     // 挂到 QML 上，只负责触发计算
-    Q_INVOKABLE void convert(double lat_deg, double lon_deg);
+    Q_INVOKABLE void convert_coordinate(double lat_deg, double lon_deg);
+    Q_INVOKABLE void gaussKruger_Project_CN(double lat_deg, double lon_deg, const std::string& ellipsoid,
+                                            double& X_out, double& Y_out,int& zoneNo, double& centralLonDeg, int zoneWidth = 6);
 
     Q_PROPERTY(QString              appName                 READ    appName                 CONSTANT)
     Q_PROPERTY(LinkManager*         linkManager             READ    linkManager             CONSTANT)

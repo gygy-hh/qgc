@@ -345,8 +345,7 @@ Item {
                                     text:           _getCoordinate(_showGauss)
                                     function _getCoordinate(showGauss) {
                                         if(showGauss) {
-                                            var result = mainWindow.wgs84ToGauss(_vehicle.coordinate.latitude, _vehicle.coordinate.longitude);
-                                            return  "地理坐标 " + "(" + result.x.toFixed(2) + ", "  + result.y.toFixed(2) + ")"
+                                            return  "高斯坐标 " + "(" + _coordinateLabel.hs_x + ", "  + _coordinateLabel.hs_y + ")"
                                         } else {
                                             return  "地理坐标 " + "(" + _vehicle.coordinate.latitude.toFixed(6)
                                                + ", "  + _vehicle.coordinate.longitude.toFixed(6)
@@ -362,7 +361,9 @@ Item {
                                     //styleColor:     _labelBorderColor
 
                                     property bool _showGauss: false
-
+                                    property var hs_x: 0
+                                    property var hs_y: 0
+                                    /*
                                     MouseArea {
                                         anchors.fill: parent
                                         onClicked: {
@@ -372,22 +373,38 @@ Item {
                                             //console.log("X:", result.x.toFixed(2), "Y:", result.y.toFixed(2), "Zone:", result.zone);
                                         }
                                     }
+                                    */
 
-                                    /*
                                     Connections {
                                         target: QGroundControl
                                         onGaussConverted: {
-                                            console.log("X:", x.toFixed(2), "Y:", y.toFixed(2), "Zone:", zone);
+                                            console.log("高斯坐标 - X:", x.toFixed(2), "Y:", y.toFixed(2), "Zone:", zone);
+                                            _coordinateLabel.hs_x = x.toFixed(2)
+                                            _coordinateLabel.hs_y = y.toFixed(2)
                                         }
                                     }
 
                                     MouseArea {
                                         anchors.fill: parent
                                         onClicked: {
-                                            QGroundControl.convert(42.252443, 112.741738);
+                                            _coordinateLabel._showGauss = !_coordinateLabel._showGauss
+                                            if(_coordinateLabel._showGauss) {
+                                                converTimer.start()
+                                            } else {
+                                                converTimer.stop()
+                                            }
                                         }
                                     }
-                                    */
+                                    // 定时更新电池电压
+                                    Timer {
+                                        id: converTimer
+                                        interval: 200; running: false; repeat: true
+                                        onTriggered: {
+                                            if(_vehicle) {
+                                               QGroundControl.convert_coordinate(_vehicle.coordinate.latitude, _vehicle.coordinate.longitude);
+                                            }
+                                        }
+                                    }
                                 }
 
                                 QGCLabel {

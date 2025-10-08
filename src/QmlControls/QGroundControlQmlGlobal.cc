@@ -324,58 +324,6 @@ Q_INVOKABLE void QGroundControlQmlGlobal::udpDataEmulate(int senderId,
     positionChanged(senderId, coord);
 }
 
-void QGroundControlQmlGlobal::convert(double lat_deg, double lon_deg) {
-    // 常量
-    constexpr double a  = 6378137.0;
-    constexpr double f  = 1.0 / 298.257222101;
-    constexpr double e2 = 2*f - f*f;
-    const double pi    = M_PI;
-
-    // 转弧度
-    double lat = lat_deg * pi / 180.0;
-    double lon = lon_deg * pi / 180.0;
-
-    // 6°带带号 & 中央子午线
-    int zone      = static_cast<int>(std::floor(lon_deg / 6.0)) + 1;
-    double lon0   = (zone * 6.0 - 3.0) * pi / 180.0;
-
-    // 辅助量
-    double sinLat = std::sin(lat);
-    double cosLat = std::cos(lat);
-    double N      = a / std::sqrt(1 - e2 * sinLat * sinLat);
-    double t      = std::tan(lat);
-    double eta2   = e2 / (1 - e2) * cosLat * cosLat;
-    double l      = lon - lon0;
-
-    // 子午线弧长系数
-    double A0 = 1 - e2/4 - 3*e2*e2/64 - 5*std::pow(e2,3)/256;
-    double A2 = 3.0/8.0 * (e2 + e2*e2/4 + 15*std::pow(e2,3)/128);
-    double A4 = 15.0/256.0 * (e2*e2 + 3*std::pow(e2,3)/4);
-    double A6 = 35.0*std::pow(e2,3)/3072.0;
-
-    double S = a * ( A0*lat
-                    - A2*std::sin(2*lat)
-                    + A4*std::sin(4*lat)
-                    - A6*std::sin(6*lat) );
-
-    // 投影主公式
-    double x = S
-               + N * t * (
-                     l*l/2
-                     + (5 - t*t + 9*eta2 + 4*eta2*eta2)*std::pow(l,4)/24
-                     + (61 - 58*t*t + std::pow(t,4))*std::pow(l,6)/720
-                     );
-
-    double y = N * (
-                   l
-                   + (1 - t*t + eta2)*std::pow(l,3)/6
-                   + (5 - 18*t*t + std::pow(t,4) + 14*eta2 - 58*t*t*eta2)*std::pow(l,5)/120
-                   ) + 500000.0;
-
-    // 通过信号发出结果
-    emit gaussConverted(x, y, zone);
-}
-
 void QGroundControlQmlGlobal::receiveUdpBytes(QByteArray b)
 {
     _customBuffer.append(b);
@@ -787,4 +735,85 @@ QString QGroundControlQmlGlobal::altitudeModeShortDescription(AltMode altMode)
 
     // Should never get here but makes some compilers happy
     return QString();
+}
+
+// 工具函数：标准化字符串
+inline std::string normalize_id(std::string s) {
+    s.erase(std::remove_if(s.begin(), s.end(),
+                           [](char c) { return !std::isalnum(static_cast<unsigned char>(c)); }), s.end());
+    std::transform(s.begin(), s.end(), s.begin(), ::tolower);
+    return s;
+}
+
+void QGroundControlQmlGlobal::convert_coordinate(double lat_deg, double lon_deg)
+{
+    double X, Y;
+    int zone;
+    double L0;
+    gaussKruger_Project_CN(lat_deg, lon_deg, "wgs84", X, Y, zone, L0);    // 通过信号发出结果
+}
+
+void QGroundControlQmlGlobal::gaussKruger_Project_CN(double lat_deg, double lon_deg, const std::string& ellipsoid,
+                                                     double& X_out, double& Y_out,int& zoneNo, double& centralLonDeg, int zoneWidth) {
+    // 1) 椭球选择（默认 CGCS2000）
+    EllipsoidParam param = ELLIPSOID_CGCS2000;
+    std::string id = normalize_id(ellipsoid);
+    if (id == "beijing54" || id == "bj54") param = ELLIPSOID_BJ54;
+    else if (id == "xian80" || id == "xa80") param = ELLIPSOID_XA80;
+    else if (id == "wgs84") param = ELLIPSOID_WGS84;
+    else if (id == "cgcs2000" || id == "cgcs00") param = ELLIPSOID_CGCS2000;
+
+    const double a = param.a;
+    const double f = param.f;
+    const double e2 = 2.0*f - f * f;          // 第一偏心率平方
+    const double ep2 = e2 / (1.0 - e2);       // 第二偏心率平方
+
+    // 2) 自动分带与中央经线
+    if (zoneWidth == 3) {
+        zoneNo = static_cast<int>(std::floor((lon_deg + 1.5) / 3.0));
+        centralLonDeg = zoneNo * 3.0;
+    }
+    else { // 6度带
+        zoneNo = static_cast<int>(std::floor(lon_deg / 6.0)) + 1;
+        centralLonDeg = zoneNo * 6.0 - 3.0;
+    }
+
+    // 3) 角度→弧度
+    const double B = lat_deg * PI / 180.0;
+    const double L = lon_deg * PI / 180.0;
+    const double L0 = centralLonDeg * PI / 180.0;
+    const double l = (L - L0);
+
+    // 4) 基本量
+    const double sinB = std::sin(B), cosB = std::cos(B), tanB = std::tan(B);
+    const double N = a / std::sqrt(1.0 - e2 * sinB * sinB);
+    const double T = tanB * tanB;
+    const double C = ep2 * cosB * cosB;
+    const double A = l * cosB;
+
+    // 5) 子午线弧长（到 6 次项）
+    const double e4 = e2 * e2, e6 = e4 * e2;
+    const double M = a * (
+                         (1.0 - e2 / 4.0 - 3.0*e4 / 64.0 - 5.0*e6 / 256.0) * B
+                         - (3.0*e2 / 8.0 + 3.0*e4 / 32.0 + 45.0*e6 / 1024.0) * std::sin(2.0*B)
+                         + (15.0*e4 / 256.0 + 45.0*e6 / 1024.0) * std::sin(4.0*B)
+                         - (35.0*e6 / 3072.0) * std::sin(6.0*B)
+                         );
+
+    // 6) 带内坐标（未加带号/假东移）
+    const double x_east = N * (A
+                               + (1.0 - T + C) * std::pow(A, 3) / 6.0
+                               + (5.0 - 18.0*T + T * T + 72.0*C - 58.0*ep2) * std::pow(A, 5) / 120.0);
+
+    const double y_north = M + N * tanB * (A*A / 2.0
+                                           + (5.0 - T + 9.0*C + 4.0*C*C) * std::pow(A, 4) / 24.0
+                                           + (61.0 - 58.0*T + T * T + 600.0*C - 330.0*ep2) * std::pow(A, 6) / 720.0);
+
+    // 7) 输出：X=北向；Y=带号×1e6 + 500000 + 带内东向
+    const double falseEasting = 500000.0;
+    X_out = y_north;
+    Y_out = zoneNo * 1000000.0 + falseEasting + x_east;
+
+    // 更新界面
+    emit gaussConverted(X_out, Y_out, zoneNo);
 }

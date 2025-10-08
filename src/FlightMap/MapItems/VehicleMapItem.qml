@@ -138,7 +138,18 @@ MapQuickItem {
             transform: Rotation {
                 origin.x:       vehicleIcon.width  / 2
                 origin.y:       vehicleIcon.height / 2
-                angle:          isNaN(heading) ? 0 : heading
+                angle:          45 //isNaN(heading) ? 0 : heading
+            }
+
+            QGCColoredImage {
+                source:         "/InstrumentValueIcons/send.svg"
+                mipmap:         true
+                width:          parent.height * 0.3
+                height:         width
+                color:          "white"
+                anchors.bottom: parent.top
+                anchors.bottomMargin: 1
+                anchors.horizontalCenter: parent.horizontalCenter
             }
         }
 
