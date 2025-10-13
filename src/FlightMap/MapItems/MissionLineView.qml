@@ -18,11 +18,11 @@ import QGroundControl.Palette   1.0
 MapItemView {
     property bool showSpecialVisual: false
     delegate: MapPolyline {
-        line.width: 3
+        line.width: 6
         // Note: Special visuals for ROI are hacked out for now since they are not working correctly
         line.color: _terrainCollision ?
                         "red" :
-                        (false/*showSpecialVisual*/ ? "green" : QGroundControl.globalPalette.mapMissionTrajectory)
+                        (false/*showSpecialVisual*/ ? "green" : "cyan")
         z:          QGroundControl.zOrderWaypointLines
         path:       object && object.coordinate1.isValid && object.coordinate2.isValid ? [ object.coordinate1, object.coordinate2 ] : []
 

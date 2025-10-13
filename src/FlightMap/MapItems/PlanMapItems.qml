@@ -35,6 +35,8 @@ Item {
 
     property string fmode: vehicle.flightMode
 
+    property var itemOpacity: 1
+
     // Add the mission item visuals to the map
     Repeater {
         model: largeMapView ? _missionController.visualItems : 0
@@ -43,6 +45,7 @@ Item {
             map:        _map
             vehicle:    _vehicle
             onClicked:  _guidedController.confirmAction(_guidedController.actionSetWaypoint, Math.max(object.sequenceNumber, 1))
+            opacity:    itemOpacity
         }
     }
 
@@ -61,10 +64,13 @@ Item {
         id: missionLineViewComponent
 
         MapPolyline {
-            line.width: 3
-            line.color: "#be781c"                           // Hack, can't get palette to work in here
+            line.width: 2
+            line.color: globals.isMultiVehicle ?
+                                        mainWindow.getColorForId(vehicle.id)
+                                        : "#be781c"
             z:          QGroundControl.zOrderWaypointLines
             path:       _missionController.waypointPath
+            opacity:    itemOpacity
         }
     }
 }

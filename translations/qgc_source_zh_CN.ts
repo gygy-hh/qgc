@@ -12911,7 +12911,7 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
     <message>
       <location filename="../src/PlanView/PlanView.qml" line="140"/>
       <source>Plan View - Vehicle Changed</source>
-      <translation>Plan View - Vehicle Changed</translation>
+      <translation>Plan View - 设备已切换</translation>
     </message>
     <message>
       <location filename="../src/PlanView/PlanView.qml" line="148"/>
@@ -12921,7 +12921,7 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
     <message>
       <location filename="../src/PlanView/PlanView.qml" line="149"/>
       <source>The plan being worked on in the Plan View is not from the current vehicle. What would you like to do with that plan?</source>
-      <translation>The plan being worked on in the Plan View is not from the current vehicle. What would you like to do with that plan?</translation>
+      <translation>当前在规划任务地图中正在操作的任务并非来自当前连接的无人机。您希望如何处理该计划？</translation>
     </message>
     <message>
       <location filename="../src/PlanView/PlanView.qml" line="156"/>
@@ -12931,7 +12931,7 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
     <message>
       <location filename="../src/PlanView/PlanView.qml" line="157"/>
       <source>Discard Unsaved Changes, Load New Plan From Vehicle</source>
-      <translation>Discard Unsaved Changes, Load New Plan From Vehicle</translation>
+      <translation>丢弃未保存的规划任务，从当前无人机加载任务</translation>
     </message>
     <message>
       <location filename="../src/PlanView/PlanView.qml" line="158"/>
@@ -12946,7 +12946,7 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
     <message>
       <location filename="../src/PlanView/PlanView.qml" line="170"/>
       <source>Keep Current Plan, Don&apos;t Update From Vehicle</source>
-      <translation>Keep Current Plan, Don&apos;t Update From Vehicle</translation>
+      <translation>保留当前规划任务，不从无人机加载</translation>
     </message>
     <message>
       <location filename="../src/PlanView/PlanView.qml" line="187"/>

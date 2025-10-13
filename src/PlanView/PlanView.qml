@@ -14,6 +14,7 @@ import QtLocation       5.3
 import QtPositioning    5.3
 import QtQuick.Layouts  1.2
 import QtQuick.Window   2.2
+import QtQuick 2.15
 
 import QGroundControl                   1.0
 import QGroundControl.FlightMap         1.0
@@ -492,6 +493,27 @@ Item {
             }
         }
 
+        // ###### 规划地图下显示飞控上任务路线 ######
+        // Add the items associated with each vehicles flight plan to the map
+        Repeater {
+            model: QGroundControl.multiVehicleManager.vehicles
+
+            PlanMapItems {
+                map:                    editorMap
+                planMasterController:   masterController //globals.planMasterControllerFlyView
+                vehicle:                _vehicle
+                largeMapView:           true // 显示任务点
+                itemOpacity:            0.5  // 对象透明度
+
+                property var _vehicle: object
+
+                PlanMasterController {
+                    id: masterController
+                    Component.onCompleted: startStaticActiveVehicle(object)
+                }
+            }
+        }
+
         //-----------------------------------------------------------
         // Left tool strip
         ToolStrip {
@@ -595,6 +617,13 @@ Item {
                         enabled:            true
                         visible:            true
                         dropPanelComponent: centerMapDropPanel
+                    },
+                    ToolStripAction {
+                        text:               qsTr("任务点工具")  // Relative Coordinates Editing
+                        iconSource:         "/qmlimages/Help.svg"
+                        enabled:            true
+                        visible:            true
+                        dropPanelComponent: coordinatesEditPanel
                     }
                 ]
             }
@@ -607,6 +636,246 @@ Item {
             }
 
             onDropped: allAddClickBoolsOff()
+        }
+
+        // 相对坐标编辑器
+        Component {
+            id: coordinatesEditPanel
+
+            ColumnLayout {
+                id:         root
+                width:       ScreenTools.defaultFontPixelWidth * 25
+                spacing:    ScreenTools.defaultFontPixelWidth * 0.5
+
+                // 当只有visualItems.count 大于2(包含起飞点)时，才能判定为有效
+                property bool hasMissioin: globals.planMasterControllerPlanView.missionController.visualItems.count > 2
+
+                property real _lineHeight: ScreenTools.defaultFontPixelHeight * 2
+
+                // 使用正则表达式限制输入：允许负数、正数和小数
+                // 正则表达式说明：
+                // ^-? 表示字符串可以以一个负号开始（负号是可选的）
+                // \\d* 表示任意数量的数字（可能为0个）
+                // (\\.\\d+)? 表示可选的小数点部分，如果有小数点，后面至少跟着一个数字
+                property var _RegExpValidator:  RegExpValidator { regExp: /^-?\d*(\.\d+)?$/ }
+
+                SectionHeader {
+                    id:                 createSection
+                    Layout.fillWidth:   true
+                    text:               qsTr("相对坐标编辑器")
+                    showSpacer:         false
+                    //enabledClicked:     false
+                }
+
+                Item {
+                    height:             _lineHeight
+                    Layout.fillWidth:   true
+
+                    Row {
+                        width:          parent.width
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        QGCLabel {
+                            text:                   "方位"
+                            width:                  parent.width / 4
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        QGCTextField {
+                            id:                     directionTextField
+                            width:                  parent.width / 4 * 3
+                            showUnits:              true
+                            extraUnitsLabel:        "°"
+                            anchors.verticalCenter: parent.verticalCenter
+                           // validator:              _RegExpValidator
+                            maximumLength:          3
+                            validator: RegExpValidator { regExp: /^([0-9]|[1-9][0-9]|[1-2][0-9]{2}|3[0-5][0-9]|360)$/ }
+                        }
+                    }
+                }
+
+                Item {
+                    height:             _lineHeight
+                    Layout.fillWidth:   true
+
+                    Row {
+                        width:          parent.width
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        QGCLabel {
+                            text:                   "距离"
+                            width:                  parent.width / 4
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        QGCTextField {
+                            id:                     distTextField
+                            width:                  parent.width / 4 * 3
+                            showUnits:              true
+                            extraUnitsLabel:        "m"
+                            anchors.verticalCenter: parent.verticalCenter
+                            validator:              _RegExpValidator
+                            maximumLength:          6
+                        }
+                    }
+                }
+
+                Item {
+                    height:             _lineHeight * 0.6
+                    width:              parent.width
+                    visible:            globals.currentMissionSeq <= 1
+
+                    QGCLabel {
+                        text: "提示：请选择有效航点。"
+                        color: "#ff8800"
+                        anchors.centerIn: parent
+                        font.pointSize: ScreenTools.defaultFontPointSize //* 0.9
+                    }
+                }
+
+                Item {
+                    height:             _lineHeight
+                    Layout.fillWidth:   true
+
+                    Row {
+                        width:                      parent.width
+                        anchors.verticalCenter:     parent.verticalCenter
+
+                        QGCButton {
+                            height:             _lineHeight
+                            text:               qsTr("生成任务点")
+                            width:              parent.width
+                            enabled:            directionTextField.text !== ""
+                                                && distTextField.text !== ""
+                                                && hasMissioin && globals.currentMissionSeq > 1
+                            onClicked: {
+                                if (directionTextField.text.trim().length === 0 || distTextField.text.trim().length === 0) {
+                                    console.log("输入不能为空");
+                                    return;
+                                }
+
+                                var _missionController = globals.planMasterControllerPlanView.missionController
+
+                                console.log("missionController.missionItemCount:", _missionController.missionItemCount)
+                                console.log("missionController.visualItems:", _missionController.visualItems, _missionController.visualItems.count)
+                                console.log("currentPlanMissionItem", globals.currentPlanMissionItem.sequenceNumber, globals.currentPlanMissionItem.coordinate)
+
+                                // 焦点设置到最后任务点
+                                //_missionController.setCurrentPlanViewSeqNum(_missionController.visualItems.count - 1, true)
+
+                                // 得到当前任务点的经纬度
+                                var _currentCoordinate = globals.currentPlanMissionItem.coordinate
+                                // **检查经纬度是否有效**
+                                if (!_currentCoordinate.isValid || isNaN(_currentCoordinate.latitude) || isNaN(_currentCoordinate.longitude)) {
+                                    console.log("当前坐标无效:", _currentCoordinate);
+                                    return;
+                                }
+
+                                // 计算出新的任务点
+                                var _newCoordinate = _currentCoordinate.atDistanceAndAzimuth(distTextField.text, directionTextField.text)
+
+                                // 显示到地图
+                                insertSimpleItemAfterCurrent(_newCoordinate)
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    height: _lineHeight / 2
+                    width: 1
+                }
+
+                SectionHeader {
+                    Layout.fillWidth:   true
+                    text:               qsTr("手动输入经纬度")
+                    showSpacer:         false
+                    //enabledClicked:     false
+                }
+
+                Item {
+                    height:             _lineHeight
+                    Layout.fillWidth:   true
+
+                    Row {
+                        width:          parent.width
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        QGCLabel {
+                            text:                   "经度"
+                            width:                  parent.width / 4
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        QGCTextField {
+                            id:                     lat_Field
+                            width:                  parent.width / 4 * 3
+                            showUnits:              true
+                            extraUnitsLabel:        ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            validator:              _RegExpValidator
+                            maximumLength:          10
+                        }
+                    }
+                }
+
+                Item {
+                    height:             _lineHeight
+                    Layout.fillWidth:   true
+
+                    Row {
+                        width:          parent.width
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        QGCLabel {
+                            text:                   "纬度"
+                            width:                  parent.width / 4
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        QGCTextField {
+                            id:                     lon_Field
+                            width:                  parent.width / 4 * 3
+                            showUnits:              true
+                            extraUnitsLabel:        ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            validator:              _RegExpValidator
+                            maximumLength:          10
+                        }
+                    }
+                }
+
+                Item {
+                    height:             _lineHeight
+                    Layout.fillWidth:   true
+
+                    Row {
+                        width:                      parent.width
+                        anchors.verticalCenter:     parent.verticalCenter
+
+                        QGCButton {
+                            height:             _lineHeight
+                            text:               qsTr("生成任务点")
+                            width:              parent.width
+                            enabled:            lat_Field.text !== ""
+                                                && lon_Field.text !== ""
+                            onClicked: {
+                                if (lat_Field.text.trim().length === 0 || lon_Field.text.trim().length === 0) {
+                                    console.log("输入不能为空");
+                                    return;
+                                }
+
+                                // 得到当前任务点的经纬度
+                                var _newCoordinate = QtPositioning.coordinate(lat_Field.text, lon_Field.text)
+                                // **检查经纬度是否有效**
+
+                                // 显示到地图
+                                insertSimpleItemAfterCurrent(_newCoordinate)
+                            }
+                        }
+                    }
+                }
+            } // Column
         }
 
         //-----------------------------------------------------------
@@ -1053,6 +1322,81 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // ----------- 键盘控制任务航线上下左右偏移 ------------
+    property int _moveDist: 1
+    function moveMission(moveDist, direction) {
+        var moveDirection = 0
+
+        // 根据方向字符串转换为角度
+        switch(direction.toLowerCase()) {
+            case "up":
+                moveDirection = 0      // 北方向
+                break
+            case "down":
+                moveDirection = 180    // 南方向
+                break
+            case "left":
+                moveDirection = 270    // 西方向
+                break
+            case "right":
+                moveDirection = 90     // 东方向
+                break
+            default:
+                console.warn("未知方向:", direction, "，使用默认方向: 0度")
+                moveDirection = 0
+        }
+
+        console.log("移动方向:", direction, "，角度:", moveDirection, "°，距离:", moveDist, "米")
+
+        // ############### 调试任务点信息 ###############
+        var _missionCounts = _missionController.visualItems.count
+        for (var i=0; i<_missionCounts; i++) {
+            var _missionObject_debug = _missionController.visualItems.get(i)
+            console.log("index:", i, _missionObject_debug,
+                      ", 标签:",              _missionObject_debug.abbreviation,
+                      ", commandName:",    _missionObject_debug.commandName,
+                      ", SimpleItem类型:",    _missionObject_debug.isSimpleItem,
+                      ", 序号:",              _missionObject_debug.sequenceNumber,
+                      ", 经纬度:",            _missionObject_debug.coordinate,
+                       ", command:",         _missionObject_debug.command)
+
+            var _coordinate = QtPositioning.coordinate(_missionObject_debug.coordinate.latitude.toFixed(7), _missionObject_debug.coordinate.longitude.toFixed(7))
+
+            if(_missionObject_debug.coordinate.isValid) {
+                _missionObject_debug.coordinate = _missionObject_debug.coordinate.atDistanceAndAzimuth(moveDist, moveDirection)
+            }
+        }
+    }
+
+    Shortcut {
+        sequence: "Up"
+        context: Qt.ApplicationShortcut;  enabled: _root.visible
+        onActivated:{
+            moveMission(_moveDist, sequence)
+        }
+    }
+    Shortcut {
+        sequence: "Left"
+        context: Qt.ApplicationShortcut;  enabled: _root.visible
+        onActivated:{
+            moveMission(_moveDist, sequence)
+        }
+    }
+    Shortcut {
+        sequence: "Right"
+        context: Qt.ApplicationShortcut;  enabled: _root.visible
+        onActivated:{
+            moveMission(_moveDist, sequence)
+        }
+    }
+    Shortcut {
+        sequence: "Down"
+        context: Qt.ApplicationShortcut;  enabled: _root.visible
+        onActivated:{
+            moveMission(_moveDist, sequence)
         }
     }
 }

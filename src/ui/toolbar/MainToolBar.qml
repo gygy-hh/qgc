@@ -78,6 +78,16 @@ Rectangle {
             onClicked:              mainWindow.showToolSelectDialog()
         }
 
+        QGCToolBarButton {
+            //id:                     currentButton
+            Layout.preferredHeight: viewButtonRow.height
+            icon.source:            "/qmlimages/Plan.svg"
+            //logo:                   true
+            onClicked: {
+                mainWindow.showPlanView()
+            }
+        }
+
         MainStatusIndicator {
             Layout.preferredHeight: viewButtonRow.height
             visible:                currentToolbar === flyViewToolbar
@@ -214,12 +224,22 @@ Rectangle {
             anchors.bottom:     parent.bottom
             text:               qsTr("Click anywhere to hide")
 
-            property real _margin: ScreenTools.defaultFontPixelWidth / 2
+            property real _margin: ScreenTools.defaultFontPixelWidth
         }
 
         MouseArea {
             anchors.fill:   parent
             onClicked:      largeProgressBar._userHide = true
         }
+    }
+
+    // 飞机切换
+    Loader {
+        height:                 parent.height * 0.7
+        source:                 "qrc:/toolbar/MultiVehicleSelector.qml"
+        anchors.right:          parent.right
+        anchors.margins:        ScreenTools.defaultFontPixelWidth
+        anchors.verticalCenter: parent.verticalCenter
+        visible:                currentToolbar == planViewToolbar && item.showIndicator
     }
 }

@@ -103,18 +103,38 @@ ApplicationWindow {
 
         property real dataPanelHeight: ScreenTools.defaultFontPixelHeight * 11.5
         property real widgetWidth: ScreenTools.defaultFontPixelWidth * 30
+
+        property int                currentMissionSeq:              globals.currentPlanMissionItem ? globals.currentPlanMissionItem.sequenceNumber : 0 ///< 当前任务点序号
+        onCurrentMissionSeqChanged: {
+            console.log("[当前规划任务序号]", currentMissionSeq)
+        }
     }
 
     /* 根据设备id分配颜色 */
     function getColorForId(id) {
         //console.log("[根据设备id分配颜色] id:", id)
-        if (id < 1 || id > 255) {
-           console.log("Error: 设备ID异常, id:", id)
-           return "red"
+        // 前13个ID使用固定颜色
+        var fixedColors = [
+            "red",          // 1: 红色
+            "#2ecc71",      // 2: 绿色
+            "#3498db",      // 3: 蓝色
+            "#000080",      // 4: 深蓝色
+            "#9b59b6",      // 5: 紫色
+            "pink",         // 6: 粉色
+            "#1abc9c",      // 7: 蓝绿色
+            "#20B2AA",      // 8: 浅海洋绿
+            "#34495e",      // 9: 深蓝色
+            "#16a085",      // 10: 深蓝绿色
+            "#27ae60",      // 11: 深绿色
+            "#2980b9",      // 12: 中蓝色
+            "#8e44ad"       // 13: 深紫色
+        ];
+        // 如果ID在前13个范围内，返回对应的固定颜色
+        if (id >= 1 && id <= 13) {
+            return fixedColors[id - 1];
         }
         var goldenAngle = 137.508;
         var hue = (id * goldenAngle) % 360;
-
         return Qt.hsla(hue / 360.0, 1.0, 0.6, 1.0);
     }
 

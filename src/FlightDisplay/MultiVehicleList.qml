@@ -49,7 +49,7 @@ Item {
         //   color:          qgcPal.missionItemEditor
         //  opacity:        _rectOpacity
         radius:         _margin
-        visible:        false
+        visible:        true
 
         DeadMouseArea {
             anchors.fill: parent
@@ -76,6 +76,7 @@ Item {
             Row {
                 spacing:            _margin
 
+                /*
                 // 解锁/上锁所有设备
                 QGCButton {
                     id:         armButtom
@@ -97,15 +98,67 @@ Item {
                         }
                     }
                 }
-
-                QGCButton {
-                    text:       qsTr("暂停任务")
-                    onClicked:  _guidedController.confirmAction(_guidedController.actionMVPause)
-                }
+                */
 
                 QGCButton {
                     text:       qsTr("开始任务")
-                    onClicked:  _guidedController.confirmAction(_guidedController.actionMVStartMission)
+                    onClicked: {
+                       // _guidedController.confirmAction(_guidedController.actionMVStartMission)
+
+                        var rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                        for (var i = 0; i < rgVehicle.count; i++) {
+                            //rgVehicle.get(i).customStartMission()
+                            if(rgVehicle.get(i).selected) {
+                                console.log("[开始任务] VehicleId:", rgVehicle.get(i).id)
+                                rgVehicle.get(i).startMission()
+                            }
+                        }
+
+                    }
+                }
+
+                QGCButton {
+                    text:       qsTr("暂停任务")
+                    onClicked: {
+                        //_guidedController.confirmAction(_guidedController.actionMVPause)
+
+                        let rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                        for (var i = 0; i < rgVehicle.count; i++) {
+                            if(rgVehicle.get(i).selected) {
+                                console.log("[暂停任务] VehicleId:", rgVehicle.get(i).id)
+                                rgVehicle.get(i).pauseVehicle()
+                            }
+                        }
+                    }
+                }
+
+                QGCButton {
+                    text:       "全部返航"
+                   // width:      (parent.width - parent.spacing*2 ) /3
+                    onClicked:  {
+                        let rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                        for (var i = 0; i < rgVehicle.count; i++) {
+                            if(rgVehicle.get(i).selected) {
+                                console.log("[全部返航] VehicleId:", rgVehicle.get(i).id)
+                                rgVehicle.get(i).guidedModeRTL(false)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        CheckBox {
+            id: topRightCheckBox
+            text: "<font color='white'>全选</font>"
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: _margin / 2
+            checked: true
+            onCheckedChanged: {
+                for (var i = 0; i < QGroundControl.multiVehicleManager.vehicles.count; i++) {
+                    var _vehicle = QGroundControl.multiVehicleManager.vehicles.get(i)
+                    _vehicle.selected = checked
                 }
             }
         }
@@ -115,7 +168,7 @@ Item {
         id:                 missionItemEditorListView
         anchors.left:       parent.left
         anchors.right:      parent.right
-        //anchors.topMargin:  _margin
+        anchors.topMargin:  mvCommands.visible ? _margin : 0
         anchors.top:        mvCommands.visible ? mvCommands.bottom : parent.top
         anchors.bottom:     parent.bottom
         spacing:            _margin * 0.8
@@ -130,6 +183,8 @@ Item {
             height: _column.height + _margin * 2
             width:  parent.width
             color:   _getBgColor(_vehicle.vehicleTypeValue) //"#3C4650"
+            opacity: _vehicle.selected ? 1 : 0.5
+
             function _getBgColor(vehicleTypeValue) {
                 if(vehicleTypeValue == 2) return "#1a5fb4"
                 if(vehicleTypeValue == 22) return "#26a269"
@@ -575,6 +630,22 @@ Item {
                             anchors.centerIn: parent
                         }
                     }
+                }
+            }
+
+            CheckBox {
+                id: itemCheckBox
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: _margin / 2
+                checked: _vehicle.selected ? true : false
+                onCheckedChanged: {
+                    _vehicle.selected = checked
+
+                    /*
+                    if(!checked)
+                        topRightCheckBox.checked = false
+                    */
                 }
             }
         }

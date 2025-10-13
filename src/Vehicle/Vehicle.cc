@@ -2792,6 +2792,75 @@ void Vehicle::startMission()
     _firmwarePlugin->startMission(this);
 }
 
+void Vehicle::customStartMission()
+{
+    setFlightMode("Auto");
+
+    customSendCmd(_defaultComponentId,
+                   MAV_CMD_COMPONENT_ARM_DISARM,
+                   false,
+                   1.0f);
+}
+
+void Vehicle::customSendCmd(int targetCompId, MAV_CMD command, bool showError, float param1, float param2, float param3, float param4, float param5, float param6, float param7)
+{
+    SharedLinkInterfacePtr sharedLink = vehicleLinkManager()->primaryLink().lock();
+    if (!sharedLink) {
+        qDebug() << "Error: _sendMavCommandFromList: primary link gone!";
+        return;
+    }
+    mavlink_message_t  msg;
+
+    mavlink_command_int_t  cmd;
+
+    memset(&cmd, 0, sizeof(cmd));
+    cmd.target_system =     _id;
+    cmd.target_component =  targetCompId;
+    cmd.command =           command;
+    cmd.frame =             MAV_FRAME_GLOBAL;
+    cmd.param1 =            param1;
+    cmd.param2 =            param2;
+    cmd.param3 =            param3;
+    cmd.param4 =            param4;
+    cmd.x =                 param5;
+    cmd.y =                 param6;
+    cmd.z =                 param7;
+    mavlink_msg_command_int_encode_chan(_mavlink->getSystemId(),
+                                        _mavlink->getComponentId(),
+                                        sharedLink->mavlinkChannel(),
+                                        &msg,
+                                        &cmd);
+
+    //* Send to vehicle
+    sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+
+    /*
+    mavlink_message_t  msg;
+
+    mavlink_command_long_t  cmd;
+    memset(&cmd, 0, sizeof(cmd));
+
+    cmd.target_system =             _id;
+    cmd.target_component =          targetCompId;
+    cmd.command =                   command;   // *Command cmd
+    cmd.confirmation =              MAV_FRAME_GLOBAL;
+    cmd.param1 =                    param1,
+    cmd.param2 =                    param2,
+    cmd.param3 =                    param3,
+    cmd.param4 =                    param4,
+    cmd.param5 =                    param5,
+    cmd.param6 =                    param6;
+    cmd.param7 =                    param7;
+
+    mavlink_msg_command_long_encode_chan(_mavlink->getSystemId(),
+                                         _mavlink->getComponentId(),
+                                         sharedLink->mavlinkChannel(),
+                                         &msg,
+                                         &cmd);
+    sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+    */
+}
+
 void Vehicle::guidedModeGotoLocation(const QGeoCoordinate& gotoCoord)
 {
     if (!guidedModeSupported()) {
@@ -4506,4 +4575,17 @@ void Vehicle::sendGripperAction(GRIPPER_OPTIONS gripperOption)
         default: 
         break;
     }
+}
+
+bool Vehicle::selected() const
+{
+        return m_selected;
+}
+
+void Vehicle::setSelected(bool newSelected)
+{
+        if (m_selected == newSelected)
+        return;
+        m_selected = newSelected;
+        emit selectedChanged();
 }
