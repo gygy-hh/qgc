@@ -91,7 +91,8 @@ Item {
                         onYes: {
                             let rgVehicle = QGroundControl.multiVehicleManager.vehicles
                             for (var i = 0; i < rgVehicle.count; i++) {
-                                rgVehicle.get(i).armed = !rgVehicle.get(i).armed
+                                //rgVehicle.get(i).armed = !rgVehicle.get(i).armed
+                                rgVehicle.get(i).customArmed(!rgVehicle.get(i).armed)
                             }
                         }
                     }
@@ -116,7 +117,7 @@ Item {
                             var rgVehicle = QGroundControl.multiVehicleManager.vehicles
                             for (var i = 0; i < rgVehicle.count; i++) {
                                 if(rgVehicle.get(i).selected) {
-                                    rgVehicle.get(i).customTakeoff(3)
+                                    rgVehicle.get(i).customTakeoff(_height)
                                 }
                             }
                         }
@@ -161,12 +162,20 @@ Item {
                 QGCButton {
                     text:       qsTr("暂停")
                     onClicked: {
+                        /*
                         //_guidedController.confirmAction(_guidedController.actionMVPause)
                         let rgVehicle = QGroundControl.multiVehicleManager.vehicles
                         for (var i = 0; i < rgVehicle.count; i++) {
                             if(rgVehicle.get(i).selected) {
                                 console.log("[暂停任务] VehicleId:", rgVehicle.get(i).id)
                                 rgVehicle.get(i).pauseVehicle()
+                            }
+                        }
+                        */
+                        var rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                        for (var i = 0; i < rgVehicle.count; i++) {
+                            if(rgVehicle.get(i).selected) {
+                                rgVehicle.get(i).customSetFlightMode("Hold") // PX4固件
                             }
                         }
                     }

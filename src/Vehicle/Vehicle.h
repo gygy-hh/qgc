@@ -354,6 +354,7 @@ public:
     Q_INVOKABLE void resetCounters  ();
 
     // 自定义命令
+    Q_INVOKABLE void customArmed(bool armed);
     Q_INVOKABLE void customTakeoff(double takeoffAltAMSL);
 
     Q_INVOKABLE void customSetFlightMode(const QString flightMode);

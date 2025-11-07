@@ -35,7 +35,7 @@ Item {
 
     property string fmode: vehicle.flightMode
 
-    property var itemOpacity: 1
+    property var itemOpacity: 0.7
 
     // Add the mission item visuals to the map
     Repeater {

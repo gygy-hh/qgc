@@ -4589,6 +4589,15 @@ void Vehicle::setSelected(bool newSelected)
     m_selected = newSelected;
     emit selectedChanged();
 }
+
+void Vehicle::customArmed(bool armed)
+{
+    customSendCmd_Long(defaultComponentId(),
+                       MAV_CMD_COMPONENT_ARM_DISARM,
+                       false,
+                       armed ? 1.0f : 0.0f);
+}
+
 void Vehicle::customTakeoff(double takeoffAltAMSL)
 {
     customSendCmd_Long(defaultComponentId(),
