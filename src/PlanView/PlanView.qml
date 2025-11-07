@@ -1326,7 +1326,7 @@ Item {
     }
 
     // ----------- 键盘控制任务航线上下左右偏移 ------------
-    property int _moveDist: 1
+    property real _moveDist: 0.2 //1  //m
     function moveMission(moveDist, direction) {
         var moveDirection = 0
 

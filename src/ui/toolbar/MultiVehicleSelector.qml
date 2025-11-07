@@ -59,6 +59,8 @@ QGCComboBox {
     }
 
     onActivated: {
+        globals.planMasterControllerPlanView.dirty = true
+
         var vehicleId = textAt(index).split(" ")[1]
         var vehicle = QGroundControl.multiVehicleManager.getVehicleById(vehicleId)
         QGroundControl.multiVehicleManager.activeVehicle = vehicle

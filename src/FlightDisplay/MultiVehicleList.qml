@@ -76,19 +76,17 @@ Item {
             Row {
                 spacing:            _margin
 
-                /*
                 // 解锁/上锁所有设备
                 QGCButton {
                     id:         armButtom
-                    text:       QGroundControl.multiVehicleManager.vehicles.count > 0 ? (QGroundControl.multiVehicleManager.vehicles.get(0).armed ? "上锁所有设备" : "解锁所有设备") : ""
+                    text:       QGroundControl.multiVehicleManager.vehicles.count > 0 ? (QGroundControl.multiVehicleManager.vehicles.get(0).armed ? "一键上锁" : "一键解锁") : ""
                     onClicked:  {
                         armDialog.open()
                     }
-
                     MessageDialog {
                         id:                 armDialog
-                        title:              armButtom.text
-                        text:               "确定" + armButtom.text + "吗?"
+                        title:              "提示"
+                        text:               "确定" + armButtom.text + "无人机吗?"
                         standardButtons:    StandardButton.Yes | StandardButton.No
                         onYes: {
                             let rgVehicle = QGroundControl.multiVehicleManager.vehicles
@@ -98,13 +96,39 @@ Item {
                         }
                     }
                 }
-                */
 
                 QGCButton {
-                    text:       qsTr("开始任务")
+                    text:       qsTr("起飞")
+                    onClicked: {
+                        _takeoff_Dialog.open()
+                    }
+                    MessageDialog {
+                        id:                 _takeoff_Dialog
+                        visible:            false
+                        icon:               StandardIcon.Warning
+                        standardButtons:    StandardButton.Yes | StandardButton.No
+                        title:              ("提示")
+                        text:               ("一键控制无人机起飞，确定吗？")
+                        onYes: {
+                            // 切换至Follow模式
+                            var _height = QGroundControl.settingsManager.appSettings.defaultMissionItemAltitude.value
+                            console.log("起飞高度", _height, "m")
+                            var rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                            for (var i = 0; i < rgVehicle.count; i++) {
+                                if(rgVehicle.get(i).selected) {
+                                    rgVehicle.get(i).customTakeoff(3)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                QGCButton {
+                    text:       qsTr("任务")
                     onClicked: {
                        // _guidedController.confirmAction(_guidedController.actionMVStartMission)
 
+                        /*
                         var rgVehicle = QGroundControl.multiVehicleManager.vehicles
                         for (var i = 0; i < rgVehicle.count; i++) {
                             //rgVehicle.get(i).customStartMission()
@@ -113,15 +137,31 @@ Item {
                                 rgVehicle.get(i).startMission()
                             }
                         }
-
+                        */
+                        _set_auto_Dialog.open()
+                    }
+                    MessageDialog {
+                        id:                 _set_auto_Dialog
+                        visible:            false
+                        icon:               StandardIcon.Warning
+                        standardButtons:    StandardButton.Yes | StandardButton.No
+                        title:              "提示"
+                        text:               "一键控制无人机开始任务，确定吗？"
+                        onYes: {
+                            var rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                            for (var i = 0; i < rgVehicle.count; i++) {
+                                if(rgVehicle.get(i).selected) {
+                                    rgVehicle.get(i).customSetFlightMode("Mission") // PX4固件 任务模式 为 Mission
+                                }
+                            }
+                        }
                     }
                 }
 
                 QGCButton {
-                    text:       qsTr("暂停任务")
+                    text:       qsTr("暂停")
                     onClicked: {
                         //_guidedController.confirmAction(_guidedController.actionMVPause)
-
                         let rgVehicle = QGroundControl.multiVehicleManager.vehicles
                         for (var i = 0; i < rgVehicle.count; i++) {
                             if(rgVehicle.get(i).selected) {
@@ -133,14 +173,33 @@ Item {
                 }
 
                 QGCButton {
-                    text:       "全部返航"
+                    text:       "返航"
                    // width:      (parent.width - parent.spacing*2 ) /3
                     onClicked:  {
+                        /*
                         let rgVehicle = QGroundControl.multiVehicleManager.vehicles
                         for (var i = 0; i < rgVehicle.count; i++) {
                             if(rgVehicle.get(i).selected) {
                                 console.log("[全部返航] VehicleId:", rgVehicle.get(i).id)
                                 rgVehicle.get(i).guidedModeRTL(false)
+                            }
+                        }
+                        */
+                        _rtl_Dialog.open()
+                    }
+                    MessageDialog {
+                        id:                 _rtl_Dialog
+                        visible:            false
+                        icon:               StandardIcon.Warning
+                        standardButtons:    StandardButton.Yes | StandardButton.No
+                        title:              ("提示")
+                        text:               ("一键控制无人机返航，确定吗？")
+                        onYes: {
+                            var rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                            for (var i = 0; i < rgVehicle.count; i++) {
+                                if(rgVehicle.get(i).selected) {
+                                rgVehicle.get(i).customSetFlightMode("Return") // PX4固件 返航 为 Return
+                                }
                             }
                         }
                     }
@@ -183,7 +242,7 @@ Item {
             height: _column.height + _margin * 2
             width:  parent.width
             color:   _getBgColor(_vehicle.vehicleTypeValue) //"#3C4650"
-            opacity: _vehicle.selected ? 1 : 0.5
+            opacity: _vehicle.selected ? 1 : 0.7
 
             function _getBgColor(vehicleTypeValue) {
                 if(vehicleTypeValue == 2) return "#1a5fb4"

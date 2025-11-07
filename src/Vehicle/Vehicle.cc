@@ -4579,13 +4579,136 @@ void Vehicle::sendGripperAction(GRIPPER_OPTIONS gripperOption)
 
 bool Vehicle::selected() const
 {
-        return m_selected;
+    return m_selected;
 }
 
 void Vehicle::setSelected(bool newSelected)
 {
-        if (m_selected == newSelected)
+    if (m_selected == newSelected)
+    return;
+    m_selected = newSelected;
+    emit selectedChanged();
+}
+void Vehicle::customTakeoff(double takeoffAltAMSL)
+{
+    customSendCmd_Long(defaultComponentId(),
+                       MAV_CMD_NAV_TAKEOFF,
+                       true,                                   // show error is fails
+                       -1,                                     // No pitch requested
+                       0, 0,                                   // param 2-4 unused
+                       NAN, NAN, NAN,                          // No yaw, lat, lon
+                       static_cast<float>(takeoffAltAMSL));    // AMSL altitude
+}
+
+void Vehicle::customSetFlightMode(const QString flightMode)
+{
+    qDebug()  << "[customSetFlightMode]" << this->id() << flightMode;
+
+    uint8_t     base_mode;
+    uint32_t    custom_mode;
+
+    if (setFlightModeCustom(flightMode, &base_mode, &custom_mode)) {
+    SharedLinkInterfacePtr sharedLink = vehicleLinkManager()->primaryLink().lock();
+    if (!sharedLink) {
+        qDebug() << "setFlightMode: primary link gone!";
         return;
-        m_selected = newSelected;
-        emit selectedChanged();
+    }
+
+    uint8_t newBaseMode = _base_mode & ~MAV_MODE_FLAG_DECODE_POSITION_CUSTOM_MODE;
+
+    // setFlightMode will only set MAV_MODE_FLAG_CUSTOM_MODE_ENABLED in base_mode, we need to move back in the existing
+    // states.
+    newBaseMode |= base_mode;
+
+    if (_firmwarePlugin->MAV_CMD_DO_SET_MODE_is_supported()) {
+        qDebug() << "Custom MAV_CMD_DO_SET_MODE" << custom_mode;
+        customSendCmd_Long(defaultComponentId(),
+                           MAV_CMD_DO_SET_MODE,
+                           true,    // show error if fails
+                           MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                           custom_mode);
+    } else {
+        mavlink_message_t msg;
+        mavlink_msg_set_mode_pack_chan(_mavlink->getSystemId(),
+                                       _mavlink->getComponentId(),
+                                       sharedLink->mavlinkChannel(),
+                                       &msg,
+                                       id(),
+                                       newBaseMode,
+                                       custom_mode);
+        sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+    }
+    } else {
+    qWarning() << "FirmwarePlugin::setFlightMode failed, flightMode:" << flightMode;
+    }
+}
+
+void Vehicle::customSendCmd_Int(int targetCompId, MAV_CMD command, bool showError, float param1, float param2, float param3, float param4, float param5, float param6, float param7)
+{
+    qDebug() << "customSendCmd" << command;
+    SharedLinkInterfacePtr sharedLink = vehicleLinkManager()->primaryLink().lock();
+    if (!sharedLink) {
+    qDebug() << "Error: _sendMavCommandFromList: primary link gone!";
+    return;
+    }
+    mavlink_message_t  msg;
+
+    mavlink_command_int_t  cmd;
+
+    memset(&cmd, 0, sizeof(cmd));
+    cmd.target_system =     _id;
+    cmd.target_component =  targetCompId;
+    cmd.command =           command;
+    cmd.frame =             MAV_FRAME_GLOBAL;
+    cmd.param1 =            param1;
+    cmd.param2 =            param2;
+    cmd.param3 =            param3;
+    cmd.param4 =            param4;
+    cmd.x =                 param5;
+    cmd.y =                 param6;
+    cmd.z =                 param7;
+    mavlink_msg_command_int_encode_chan(_mavlink->getSystemId(),
+                                        _mavlink->getComponentId(),
+                                        sharedLink->mavlinkChannel(),
+                                        &msg,
+                                        &cmd);
+
+    sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+    qDebug() << QString("[customSendCmd_int] Sent COMMAND_INT %1").arg(command);
+}
+
+void Vehicle::customSendCmd_Long(int targetCompId, MAV_CMD command, bool showError,
+                             float param1, float param2, float param3, float param4,
+                             float param5, float param6, float param7)
+{
+    SharedLinkInterfacePtr sharedLink = vehicleLinkManager()->primaryLink().lock();
+    if (!sharedLink) {
+    qWarning() << "[customSendCmd_long] Primary link unavailable!";
+    return;
+    }
+
+    mavlink_message_t  msg;
+    mavlink_command_long_t  cmd;
+    memset(&cmd, 0, sizeof(cmd));
+
+    cmd.target_system    = _id;
+    cmd.target_component = targetCompId;
+    cmd.command          = command;
+    cmd.confirmation     = MAV_FRAME_GLOBAL;
+    cmd.param1 = param1;
+    cmd.param2 = param2;
+    cmd.param3 = param3;
+    cmd.param4 = param4;
+    cmd.param5 = param5;
+    cmd.param6 = param6;
+    cmd.param7 = param7;
+
+    mavlink_msg_command_long_encode_chan(_mavlink->getSystemId(),
+                                         _mavlink->getComponentId(),
+                                         sharedLink->mavlinkChannel(),
+                                         &msg,
+                                         &cmd);
+    sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+
+    qDebug() << QString("[customSendCmd_long] Sent COMMAND_LONG %1").arg(command);
 }
