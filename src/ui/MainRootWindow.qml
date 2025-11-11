@@ -781,6 +781,12 @@ ApplicationWindow {
 
     function getCustomIcon(type, vtolInFwdFlight) {
         console.log("getCustomIcon type:", type, " vtolInFwdFlight:", vtolInFwdFlight)
+
+        // 固定翼
+        if(type === 1) {
+            return "/InstrumentValueIcons/clipboard.svg"
+        }
+
         // 旋翼
         if(type === 2) {
             return "/InstrumentValueIcons/credit-card.svg"
