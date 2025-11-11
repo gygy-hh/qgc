@@ -781,17 +781,14 @@ ApplicationWindow {
 
     function getCustomIcon(type, vtolInFwdFlight) {
         console.log("getCustomIcon type:", type, " vtolInFwdFlight:", vtolInFwdFlight)
-
         // 固定翼
         if(type === 1) {
             return "/InstrumentValueIcons/clipboard.svg"
         }
-
         // 旋翼
         if(type === 2) {
             return "/InstrumentValueIcons/credit-card.svg"
         }
-
         // 垂起固定翼(根据模式判断具体哪个机型)
         if(type === 22) {
             // 垂起固定翼模式
@@ -803,8 +800,53 @@ ApplicationWindow {
                 return "/InstrumentValueIcons/mouse.svg"
             }
         }
-
         return "/InstrumentValueIcons/credit-card.svg"
+    }
+
+    function getCustomVehicleName(type, vtolInFwdFlight) {
+        // 固定翼
+        if(type === 1) {
+            return "固定翼"
+        }
+        // 旋翼
+        if(type === 2) {
+            return "旋翼"
+        }
+        // 垂起固定翼(根据模式判断具体哪个机型)
+        if(type === 22) {
+            // 垂起固定翼模式
+            if(vtolInFwdFlight) {
+                return "垂起固定翼"
+            }
+            // 垂起旋翼模式
+            else {
+                return "垂起旋翼"
+            }
+        }
+        return "设备"
+    }
+
+    function getCustomVehicleColor(type, vtolInFwdFlight) {
+        // 固定翼
+        if(type === 1) {
+            return "#26a269" //"固定翼"
+        }
+        // 旋翼
+        if(type === 2) {
+            return "#1a5fb4" //"旋翼"
+        }
+        // 垂起固定翼(根据模式判断具体哪个机型)
+        if(type === 22) {
+            // 垂起固定翼模式
+            if(vtolInFwdFlight) {
+                return "#26a269"  //"垂起固定翼"
+            }
+            // 垂起旋翼模式
+            else {
+                return "#26a269" //"垂起旋翼"
+            }
+        }
+        return "white"
     }
 
     /**

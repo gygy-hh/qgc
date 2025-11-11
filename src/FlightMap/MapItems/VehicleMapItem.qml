@@ -134,7 +134,7 @@ MapQuickItem {
             height:             width
             sourceSize.width:   _root.size
             fillMode:           Image.PreserveAspectFit
-            color:              "white"
+            color:              mainWindow.getCustomVehicleColor(vehicle.vehicleTypeValue, vehicle.vtolInFwdFlight)
             transform: Rotation {
                 origin.x:       vehicleIcon.width  / 2
                 origin.y:       vehicleIcon.height / 2
@@ -159,6 +159,22 @@ MapQuickItem {
             anchors.horizontalCenter:   parent.horizontalCenter
             map:                        _map
             text:                       vehicleLabelText
+            font.pointSize:             ScreenTools.smallFontPointSize
+            visible:                    _multiVehicle
+            property string vehicleLabelText: visible ? (_multiVehicle ? qsTr("%1 %2")
+                                                                         .arg(mainWindow.getCustomVehicleName(vehicle.vehicleTypeValue, vehicle.vtolInFwdFlight))
+                                                                         .arg(vehicle && vehicle.id ? vehicle.id : "")
+                                                                       : "")
+                                                      : ""
+
+        }
+        /*
+        QGCMapLabel {
+            id:                         vehicleLabel
+            anchors.top:                parent.bottom
+            anchors.horizontalCenter:   parent.horizontalCenter
+            map:                        _map
+            text:                       vehicleLabelText
             font.pointSize:             _adsbVehicle ? ScreenTools.defaultFontPointSize : ScreenTools.smallFontPointSize
             visible:                    _adsbVehicle ? !isNaN(altitude) : _multiVehicle
             property string vehicleLabelText: visible ?
@@ -168,5 +184,6 @@ MapQuickItem {
                                                   ""
 
         }
+        */
     }
 }

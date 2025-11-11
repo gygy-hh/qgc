@@ -91,8 +91,11 @@ Item {
                         onYes: {
                             let rgVehicle = QGroundControl.multiVehicleManager.vehicles
                             for (var i = 0; i < rgVehicle.count; i++) {
-                                //rgVehicle.get(i).armed = !rgVehicle.get(i).armed
-                                rgVehicle.get(i).customArmed(!rgVehicle.get(i).armed)
+                                if(rgVehicle.get(i).selected) {
+                                    console.log(rgVehicle.get(i).id,"号设备发送", armButtom.text, "命令")
+                                    //rgVehicle.get(i).armed = !rgVehicle.get(i).armed
+                                    rgVehicle.get(i).customArmed(!rgVehicle.get(i).armed)
+                                }
                             }
                         }
                     }
@@ -117,6 +120,7 @@ Item {
                             var rgVehicle = QGroundControl.multiVehicleManager.vehicles
                             for (var i = 0; i < rgVehicle.count; i++) {
                                 if(rgVehicle.get(i).selected) {
+                                    console.log(rgVehicle.get(i).id,"号设备发送起飞命令")
                                     rgVehicle.get(i).customTakeoff(_height)
                                 }
                             }
@@ -152,6 +156,7 @@ Item {
                             var rgVehicle = QGroundControl.multiVehicleManager.vehicles
                             for (var i = 0; i < rgVehicle.count; i++) {
                                 if(rgVehicle.get(i).selected) {
+                                    console.log(rgVehicle.get(i).id,"号设备发送任务命令")
                                     rgVehicle.get(i).customSetFlightMode("Mission") // PX4固件 任务模式 为 Mission
                                 }
                             }
@@ -175,6 +180,7 @@ Item {
                         var rgVehicle = QGroundControl.multiVehicleManager.vehicles
                         for (var i = 0; i < rgVehicle.count; i++) {
                             if(rgVehicle.get(i).selected) {
+                                console.log(rgVehicle.get(i).id,"号设备发送暂停命令")
                                 rgVehicle.get(i).customSetFlightMode("Hold") // PX4固件
                             }
                         }
@@ -207,7 +213,8 @@ Item {
                             var rgVehicle = QGroundControl.multiVehicleManager.vehicles
                             for (var i = 0; i < rgVehicle.count; i++) {
                                 if(rgVehicle.get(i).selected) {
-                                rgVehicle.get(i).customSetFlightMode("Return") // PX4固件 返航 为 Return
+                                    console.log(rgVehicle.get(i).id,"号设备发送返航命令")
+                                    rgVehicle.get(i).customSetFlightMode("Return") // PX4固件 返航 为 Return
                                 }
                             }
                         }
@@ -254,6 +261,7 @@ Item {
             opacity: _vehicle.selected ? 1 : 0.7
 
             function _getBgColor(vehicleTypeValue) {
+                if(vehicleTypeValue == 1) return "#26a269"
                 if(vehicleTypeValue == 2) return "#1a5fb4"
                 if(vehicleTypeValue == 22) return "#26a269"
                 return "#1a5fb4"
