@@ -102,7 +102,7 @@ Item {
                 }
 
                 QGCButton {
-                    text:       qsTr("起飞")
+                    text:       qsTr("一键起飞")
                     onClicked: {
                         _takeoff_Dialog.open()
                     }
@@ -129,7 +129,65 @@ Item {
                 }
 
                 QGCButton {
-                    text:       qsTr("任务")
+                    id:         _mode_button
+                    text:       qsTr("模式切换")
+                    Menu {
+                        id: flightModesMenu
+                    }
+                    Component {
+                        id: flightModeMenuItemComponent
+                        MenuItem {
+                            enabled: true
+                            onTriggered: {
+                                var rgVehicle = QGroundControl.multiVehicleManager.vehicles
+                                for (var i = 0; i < rgVehicle.count; i++) {
+                                    if(rgVehicle.get(i).selected) {
+                                        console.log(rgVehicle.get(i).id,"号设备切换模式", text)
+                                        rgVehicle.get(i).flightMode = text
+                                        // globals.activeVehicle.flightMode = text
+                                    }
+                                }
+
+                            }
+                        }
+                    }
+                    property var flightModesMenuItems: []
+                    function updateFlightModesMenu() {
+                        if (globals.activeVehicle && globals.activeVehicle.flightModeSetAvailable) {
+                            var i;
+                            // Remove old menu items
+                            for (i = 0; i < flightModesMenuItems.length; i++) {
+                                flightModesMenu.removeItem(flightModesMenuItems[i])
+                            }
+                            flightModesMenuItems.length = 0
+                            // Add new items
+                            for (i = 0; i < globals.activeVehicle.flightModes.length; i++) {
+                                var menuItem = flightModeMenuItemComponent.createObject(null, { "text": globals.activeVehicle.flightModes[i] })
+                                flightModesMenuItems.push(menuItem)
+                                flightModesMenu.insertItem(i, menuItem)
+                            }
+                        }
+                    }
+                    Component.onCompleted: _mode_button.updateFlightModesMenu()
+                    Connections {
+                        target:                 QGroundControl.multiVehicleManager
+                        function onActiveVehicleChanged(activeVehicle) { _mode_button.updateFlightModesMenu() }
+                    }
+                    MouseArea {
+                        id:                 mouseArea
+                        visible:            true
+                        anchors.leftMargin: 5
+                        anchors.fill:       parent
+                        onClicked:          flightModesMenu.popup((_mode_button.width - flightModesMenu.width) / 2, _mode_button.height)
+                    }
+                }
+            }
+
+            Row {
+                spacing:            _margin
+
+                QGCButton {
+                    text:       qsTr("开始任务")
                     onClicked: {
                        // _guidedController.confirmAction(_guidedController.actionMVStartMission)
 
@@ -165,7 +223,7 @@ Item {
                 }
 
                 QGCButton {
-                    text:       qsTr("暂停")
+                    text:       qsTr("暂停任务")
                     onClicked: {
                         /*
                         //_guidedController.confirmAction(_guidedController.actionMVPause)
@@ -188,7 +246,7 @@ Item {
                 }
 
                 QGCButton {
-                    text:       "返航"
+                    text:       "一键返航"
                    // width:      (parent.width - parent.spacing*2 ) /3
                     onClicked:  {
                         /*
