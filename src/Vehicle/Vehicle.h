@@ -355,7 +355,7 @@ public:
 
     // 自定义命令
     Q_INVOKABLE void customArmed(bool armed);
-    Q_INVOKABLE void customTakeoff(double takeoffAltAMSL);
+    Q_INVOKABLE void customTakeoff(double takeoffAltRel);
 
     Q_INVOKABLE void customSetFlightMode(const QString flightMode);
     Q_INVOKABLE void customSendCmd_Int(int targetCompId, MAV_CMD command, bool showError, float param1 = 0, float param2 = 0, float param3 = 0, float param4 = 0, float param5 = 0, float param6 = 0, float param7 = 0);

@@ -116,7 +116,7 @@ Item {
                         onYes: {
                             // 切换至Follow模式
                             var _height = QGroundControl.settingsManager.appSettings.defaultMissionItemAltitude.value
-                            console.log("起飞高度", _height, "m")
+                            console.log("一键起飞高度（设置界面defaultMissionItemAltitude.value） =", _height, "m")
                             var rgVehicle = QGroundControl.multiVehicleManager.vehicles
                             for (var i = 0; i < rgVehicle.count; i++) {
                                 if(rgVehicle.get(i).selected) {

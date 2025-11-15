@@ -4600,8 +4600,11 @@ void Vehicle::customArmed(bool armed)
                        armed ? 1.0f : 0.0f);
 }
 
-void Vehicle::customTakeoff(double takeoffAltAMSL)
+void Vehicle::customTakeoff(double takeoffAltRel)
 {
+    /* 只针对px4起飞 */
+    double vehicleAltitudeAMSL = altitudeAMSL()->rawValue().toDouble();
+    double takeoffAltAMSL = takeoffAltRel + vehicleAltitudeAMSL;
     customSendCmd_Long(defaultComponentId(),
                        MAV_CMD_NAV_TAKEOFF,
                        true,                                   // show error is fails
