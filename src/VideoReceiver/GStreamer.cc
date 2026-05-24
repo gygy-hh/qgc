@@ -15,12 +15,17 @@
  */
 
 #include <QDebug>
+#include <QDir>
 
 #include "GStreamer.h"
 #include "GstVideoReceiver.h"
 
 QGC_LOGGING_CATEGORY(GStreamerLog, "GStreamerLog")
 QGC_LOGGING_CATEGORY(GStreamerAPILog, "GStreamerAPILog")
+
+static bool s_gstreamerCoreInitialized = false;
+static bool s_gstreamerQmlItemRegistered = false;
+static bool s_gstreamerPluginsLoaded = false;
 
 static void qt_gst_log(GstDebugCategory * category,
                        GstDebugLevel      level,
@@ -166,7 +171,13 @@ GStreamer::blacklist(VideoSettings::VideoDecoderOptions option)
 void
 GStreamer::initialize(int argc, char* argv[], int debuglevel)
 {
+    if (s_gstreamerCoreInitialized) {
+        return;
+    }
+
     qRegisterMetaType<VideoReceiver::STATUS>("STATUS");
+
+    QString appDir = QCoreApplication::applicationDirPath();
 
 #ifdef Q_OS_MAC
     #ifdef QGC_INSTALL_RELEASE
@@ -180,8 +191,14 @@ GStreamer::initialize(int argc, char* argv[], int debuglevel)
         qgcputenv("GST_PLUGIN_PATH",              currentDir, "/../Frameworks/GStreamer.framework/Versions/Current/lib/gstreamer-1.0");
     #endif
 #elif defined(Q_OS_WIN)
-    QString currentDir = QCoreApplication::applicationDirPath();
-    qgcputenv("GST_PLUGIN_PATH", currentDir, "/gstreamer-plugins");
+    // Do not scan the MSI system plugin dir (Complete install can hang gst_init on some systems).
+    // The MSVC installer also sets GSTREAMER_1_0_ROOT_MSVC_X86_64 in the user environment.
+    qunsetenv("GSTREAMER_1_0_ROOT_MSVC_X86_64");
+    qunsetenv("GSTREAMER_1_0_ROOT_X86_64");
+    qunsetenv("GST_PLUGIN_SYSTEM_PATH");
+    qunsetenv("GST_PLUGIN_SYSTEM_PATH_1_0");
+    qunsetenv("GST_PLUGIN_PATH");
+    qunsetenv("GST_PLUGIN_PATH_1_0");
 #endif
 
     //-- If gstreamer debugging is not configured via environment then use internal QT logging
@@ -231,16 +248,22 @@ GStreamer::initialize(int argc, char* argv[], int debuglevel)
     gst_ios_post_init();
 #endif
 
+    s_gstreamerCoreInitialized = true;
+}
+
+void
+GStreamer::registerQmlVideoItem()
+{
+    if (s_gstreamerQmlItemRegistered || !s_gstreamerCoreInitialized) {
+        return;
+    }
+
     /* the plugin must be loaded before loading the qml file to register the
      * GstGLVideoItem qml item
      * FIXME Add a QQmlExtensionPlugin into qmlglsink to register GstGLVideoItem
      * with the QML engine, then remove this */
+    GST_PLUGIN_STATIC_REGISTER(qmlgl);
     GstElement *sink = gst_element_factory_make("qmlglsink", nullptr);
-
-    if (sink == nullptr) {
-        GST_PLUGIN_STATIC_REGISTER(qmlgl);
-        sink = gst_element_factory_make("qmlglsink", nullptr);
-    }
 
     if (sink != nullptr) {
         gst_object_unref(sink);
@@ -250,6 +273,27 @@ GStreamer::initialize(int argc, char* argv[], int debuglevel)
     }
 
     GST_PLUGIN_STATIC_REGISTER(qgc);
+
+    s_gstreamerQmlItemRegistered = true;
+}
+
+void
+GStreamer::loadPlugins()
+{
+    if (s_gstreamerPluginsLoaded || !s_gstreamerCoreInitialized) {
+        return;
+    }
+
+#if defined(Q_OS_WIN)
+    const QString appDir = QCoreApplication::applicationDirPath();
+    const QString pluginDir = QDir(appDir).filePath(QStringLiteral("gstreamer-plugins"));
+    if (QDir(pluginDir).exists()) {
+        qCDebug(GStreamerLog) << "Loading GStreamer plugins from" << pluginDir;
+        gst_registry_scan_path(gst_registry_get(), pluginDir.toLocal8Bit().constData());
+    }
+#endif
+
+    s_gstreamerPluginsLoaded = true;
 }
 
 void*

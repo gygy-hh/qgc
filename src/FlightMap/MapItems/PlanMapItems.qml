@@ -65,9 +65,7 @@ Item {
 
         MapPolyline {
             line.width: 2
-            line.color: globals.isMultiVehicle ?
-                                        mainWindow.getColorForId(vehicle.id)
-                                        : "#be781c"
+            line.color: mainWindow.getColorForId(vehicle.id)
             z:          QGroundControl.zOrderWaypointLines
             path:       _missionController.waypointPath
             opacity:    itemOpacity

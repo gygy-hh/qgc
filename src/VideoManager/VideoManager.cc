@@ -106,7 +106,6 @@ VideoManager::setToolbox(QGCToolbox *toolbox)
    connect(pVehicleMgr, &MultiVehicleManager::activeVehicleChanged, this, &VideoManager::_setActiveVehicle);
 
 #if defined(QGC_GST_STREAMING)
-    GStreamer::blacklist(static_cast<VideoSettings::VideoDecoderOptions>(_videoSettings->forceVideoDecoder()->rawValue().toInt()));
 #ifndef QGC_DISABLE_UVC
    // If we are using a UVC camera setup the device name
    _updateUVC();
@@ -606,6 +605,17 @@ VideoManager::setfullScreen(bool f)
     }
     _fullScreen = f;
     emit fullScreenChanged();
+}
+
+//-----------------------------------------------------------------------------
+void
+VideoManager::_setupGStreamerDecoderBlacklist()
+{
+#if defined(QGC_GST_STREAMING)
+    if (_videoSettings) {
+        GStreamer::blacklist(static_cast<VideoSettings::VideoDecoderOptions>(_videoSettings->forceVideoDecoder()->rawValue().toInt()));
+    }
+#endif
 }
 
 //-----------------------------------------------------------------------------

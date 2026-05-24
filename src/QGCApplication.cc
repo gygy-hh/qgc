@@ -28,6 +28,7 @@
 #endif
 
 #include <QDebug>
+#include <QTimer>
 
 #if defined(QGC_GST_STREAMING)
 #include "GStreamer.h"
@@ -144,7 +145,14 @@ public:
   {}
 
   void run () {
-      _manager->_initVideo();
+      // Plugin scan must not run on the render thread (blocks the first frame / main window).
+      QTimer::singleShot(0, qgcApp(), [manager = _manager]() {
+#if defined(QGC_GST_STREAMING)
+          GStreamer::loadPlugins();
+          manager->_setupGStreamerDecoderBlacklist();
+#endif
+          manager->_initVideo();
+      });
   }
 
 private:
@@ -190,6 +198,9 @@ static QObject* shapeFileHelperSingletonFactory(QQmlEngine*, QJSEngine*)
 QGCApplication::QGCApplication(int &argc, char* argv[], bool unitTesting)
     : QApplication          (argc, argv)
     , _runningUnitTests     (unitTesting)
+#if defined(QGC_GST_STREAMING)
+    , _gstArgc              (argc)
+#endif
 {
     _app = this;
     _msecsElapsedTime.start();
@@ -345,8 +356,8 @@ QGCApplication::QGCApplication(int &argc, char* argv[], bool unitTesting)
     }
 
 #if defined(QGC_GST_STREAMING)
-    // Initialize Video Receiver
-    GStreamer::initialize(argc, argv, gstDebugLevel);
+    _gstArgv = argv;
+    _gstDebugLevel = gstDebugLevel;
 #else
     Q_UNUSED(gstDebugLevel)
 #endif
@@ -370,6 +381,17 @@ QGCApplication::QGCApplication(int &argc, char* argv[], bool unitTesting)
 
     _checkForNewVersion();
 }
+
+#if defined(QGC_GST_STREAMING)
+void QGCApplication::_initializeGStreamer()
+{
+    if (_gstreamerInitialized) {
+        return;
+    }
+    GStreamer::initialize(_gstArgc, _gstArgv, _gstDebugLevel);
+    _gstreamerInitialized = true;
+}
+#endif
 
 void QGCApplication::_exitWithError(QString errorMessage)
 {
@@ -555,6 +577,12 @@ bool QGCApplication::_initForNormalAppBoot()
     QSettings settings;
 
     _qmlAppEngine = toolbox()->corePlugin()->createQmlApplicationEngine(this);
+
+#if defined(QGC_GST_STREAMING)
+    _initializeGStreamer();
+    GStreamer::registerQmlVideoItem();
+#endif
+
     toolbox()->corePlugin()->createRootWindow(_qmlAppEngine);
 
     // Image provider for PX4 Flow

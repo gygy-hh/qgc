@@ -287,9 +287,15 @@ FlightMap {
         delegate:MapPolyline {
             id:         trajectoryPolyline
             line.width: 3
-            line.color: globals.isMultiVehicle ? mainWindow.getColorForId(object.id) : "red"
+            line.color: mainWindow.getColorForId(object.id)
             z:          QGroundControl.zOrderTrajectoryLines
             visible:    !pipMode
+
+            Component.onCompleted: {
+                if (object) {
+                    trajectoryPolyline.path = object.trajectoryPoints.list()
+                }
+            }
 
             Connections {
                 target:                 object ? object.trajectoryPoints : null
@@ -370,7 +376,7 @@ FlightMap {
         delegate: MapPolyline {
             id:         udpDeviceTrajectoryPolyline
             line.width: 3
-            line.color: Qt.rgba(Math.random(), Math.random(), Math.random(), 1)
+            line.color: mainWindow.getColorForId(deviceId)
             z:          QGroundControl.zOrderTrajectoryLines
             visible:    true
             property int deviceId: modelData
@@ -485,7 +491,7 @@ FlightMap {
         delegate: MapPolyline {
             id:         mqttDeviceTrajectoryPolyline
             line.width: 3
-            line.color: Qt.rgba(Math.random(), Math.random(), Math.random(), 1)
+            line.color: mainWindow.getColorForId(deviceId)
             z:          QGroundControl.zOrderTrajectoryLines
             visible:    true
             property int deviceId: modelData

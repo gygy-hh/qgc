@@ -64,8 +64,29 @@ LinuxBuild {
         QMAKE_POST_LINK += $$escape_expand(\\n) xcopy \"$$GST_ROOT_WIN\\bin\*.dll\" \"$$DESTDIR_WIN\" /S/Y $$escape_expand(\\n)
         QMAKE_POST_LINK += xcopy \"$$GST_ROOT_WIN\\bin\*.\" \"$$DESTDIR_WIN\" /S/Y $$escape_expand(\\n)
 
-        # Copy GStreamer plugins
-        QMAKE_POST_LINK += $$escape_expand(\\n) xcopy \"$$GST_ROOT_WIN\\lib\\gstreamer-1.0\\*.dll\" \"$$DESTDIR_WIN\\gstreamer-plugins\\\" /Y $$escape_expand(\\n)
+        # Copy only plugins needed for QGC video (avoids scanning 200+ Complete plugins at startup)
+        QMAKE_POST_LINK += $$escape_expand(\\n) if not exist \"$$DESTDIR_WIN\\gstreamer-plugins\" mkdir \"$$DESTDIR_WIN\\gstreamer-plugins\" $$escape_expand(\\n)
+        GST_VIDEO_PLUGINS = \
+            gstcoreelements.dll \
+            gsttypefindfunctions.dll \
+            gstplayback.dll \
+            gstudp.dll \
+            gstrtp.dll \
+            gstrtpmanager.dll \
+            gstrtsp.dll \
+            gsttcp.dll \
+            gstlibav.dll \
+            gstvideoparsersbad.dll \
+            gstvideoconvert.dll \
+            gstvideoscale.dll \
+            gstmpegtsdemux.dll \
+            gstmatroska.dll \
+            gstisomp4.dll \
+            gstavi.dll \
+            gstautodetect.dll
+        for(plugin, GST_VIDEO_PLUGINS) {
+            QMAKE_POST_LINK += $$escape_expand(\\n) copy /Y \"$$GST_ROOT_WIN\\lib\\gstreamer-1.0\\$$plugin\" \"$$DESTDIR_WIN\\gstreamer-plugins\\\" $$escape_expand(\\n)
+        }
     }
 } else:AndroidBuild {
     #- gstreamer assumed to be installed in $$PWD/../../gstreamer-1.0-android-universal-1.18.6/***

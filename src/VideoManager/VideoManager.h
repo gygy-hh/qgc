@@ -145,6 +145,7 @@ protected:
     friend class FinishVideoInitialization;
 
     void _initVideo                 ();
+    void _setupGStreamerDecoderBlacklist();
     bool _updateSettings            (unsigned id);
     bool _updateVideoUri            (unsigned id, const QString& uri);
     void _cleanupOldVideos          ();

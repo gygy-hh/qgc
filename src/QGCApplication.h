@@ -190,6 +190,10 @@ private:
     void        _checkForNewVersion     ();
     void        _exitWithError          (QString errorMessage);
 
+#if defined(QGC_GST_STREAMING)
+    void        _initializeGStreamer    ();
+#endif
+
     // Overrides from QApplication
     bool compressEvent(QEvent *event, QObject *receiver, QPostEventList *postedEvents) override;
 
@@ -215,6 +219,13 @@ private:
     QLocale             _locale;
     bool                _error                  = false;
     QElapsedTimer       _msecsElapsedTime;
+
+#if defined(QGC_GST_STREAMING)
+    int&                _gstArgc;
+    char**              _gstArgv                = nullptr;
+    int                 _gstDebugLevel          = 0;
+    bool                _gstreamerInitialized   = false;
+#endif
 
     QList<QPair<QString /* title */, QString /* message */>> _delayedAppMessages;
 
